@@ -1007,7 +1007,7 @@
 
       function agentFor(event) {
         const id = event.agentId ?? "main";
-        if (!agents.has(id)) {
+        if (!agents.has(id) && event.event === "SubagentStart") {
           const agent = newAgent(id, event.agentType ?? "agent", "working");
           agents.set(id, agent);
           sit(agent);
@@ -1018,6 +1018,7 @@
       function apply(event) {
         if (event.agentId && !event.agentType) return;
         const agent = agentFor(event);
+        if (!agent) return;
         switch (event.event) {
           case "SessionStart":
             agent.type = event.agentType ?? null;
