@@ -32,7 +32,7 @@ In a session, type:
 | Claude Code | `/tidy-office:open [port]` |
 | opencode    | `/tidy-office/open [port]` |
 
-It starts the server, or reuses it, and opens the page for this session. Add a port to run the office on it, like `/tidy-office:open 7600`.
+It starts the server, or reuses it, and opens the page for this session. A server of an older version, as after a plugin update, is stopped and replaced, and open tabs need a reload. Add a port to run the office on it, like `/tidy-office:open 7600`.
 
 The office comes from the main agent's name:
 
@@ -87,6 +87,9 @@ Session files older than a day, `<session>.jsonl` and `<session>.status.json`, a
 | Port use | One office per port. With an office open in each tool, the second one needs another port, like `/tidy-office/open 7543`. The error shows the command |
 | Requests | GET only, with a check of the `Host` header                                                                                                          |
 | Stops    | 30 seconds after its last tab closes                                                                                                                 |
+| Updates  | On open, a server of an older version for the same data folder is stopped and replaced, and a newer one is reused. Open tabs need a reload           |
+| PID file | Kept in `server-<port>.pid` in the data folder, owner-only, while it runs: its process ID and a secret that `/health` never shows                    |
+| Trust    | Open reuses or stops only a server that names that process ID and signs a fresh nonce with that secret                                               |
 | Code     | Node built-ins only                                                                                                                                  |
 
 ### Desks

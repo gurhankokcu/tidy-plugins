@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const SERVER = fileURLToPath(new URL("server.mjs", import.meta.url));
+const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const [MAJOR, MINOR, PATCH] = VERSION.split(".").map(Number);
 const HOST = "127.0.0.1";
 const ROOT = mkdtempSync(join(tmpdir(), "tidy-office-"));
 const HOME = join(ROOT, "home");
+const BIN = join(ROOT, "bin");
 const DATABASE = join(HOME, ".local", "share", "opencode", "opencode.db");
 const TEAM = join(ROOT, "team");
 const PLAIN = join(ROOT, "plain");
@@ -24,6 +28,20 @@ const GUESTS = { title: "Guests", shirt: "#8a8f98" };
 const START = { time: 1, event: "SessionStart", cwd: "/work/project", agentType: "team:manager" };
 const STOP = { time: 2, event: "Stop", message: "Done." };
 const LIMITS = { five_hour: { used_percentage: 40, resets_at: 1 } };
+const NONCE = "ab".repeat(32);
+const SECRET = "test-secret";
+// A stand-in for a server on a port. It answers every request with the given fields, with its own process ID unless they name one,
+// and with the request's nonce signed with the given secret.
+const STAND_IN = `
+const { createHmac } = require("node:crypto");
+const { createServer } = require("node:http");
+const [port, fields, secret] = process.argv.slice(1);
+createServer((request, response) => {
+  const nonce = new URL(request.url, "http://127.0.0.1").searchParams.get("nonce");
+  const proof = createHmac("sha256", secret).update(nonce).digest("hex");
+  response.end(JSON.stringify({ pid: process.pid, proof, ...JSON.parse(fields) }));
+}).listen(Number(port), "127.0.0.1", () => console.log("ready"));
+`;
 
 function writeAgent(root, name, color) {
   const fields = [`name: ${name}`, ...(color ? [`color: ${color}`] : [])];
@@ -44,6 +62,9 @@ writeFileSync(
   JSON.stringify({ plugins: { "team@market": [{ installPath: TEAM }], "plain@market": [{ installPath: PLAIN }] } }),
 );
 writeFileSync(join(DIR, "main.jsonl"), `${JSON.stringify(START)}\n${JSON.stringify(STOP)}\n`);
+// Browser openers that open nothing, put first on the path of the open command.
+mkdirSync(BIN);
+for (const opener of ["open", "xdg-open"]) writeFileSync(join(BIN, opener), "#!/bin/sh\n", { mode: 0o755 });
 
 function writeLines(file, lines) {
   mkdirSync(dirname(file), { recursive: true });
@@ -147,6 +168,47 @@ async function started() {
   throw new Error("The server did not start.");
 }
 
+function pidFile(port) {
+  return join(DIR, `server-${port}.pid`);
+}
+
+// Starts the server on a port, and waits for its pid file.
+async function startServer(port) {
+  const child = spawn(process.execPath, [SERVER, DIR, "--serve", String(port)], { stdio: "ignore" });
+  const exited = once(child, "exit");
+  for (let attempt = 0; attempt < 50 && !existsSync(pidFile(port)); attempt++) await sleep(100);
+  return { child, exited };
+}
+
+// Starts a stand-in on a port, in a process of its own that the open command may stop.
+async function standInOn(port, fields, secret) {
+  const args = ["-e", STAND_IN, String(port), JSON.stringify(fields), secret];
+  const child = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "ignore"] });
+  const exited = once(child, "exit");
+  await once(child.stdout, "data");
+  return { child, exited };
+}
+
+// Starts a stand-in on a free port, signing with the given secret.
+// When listed, the pid file of the port names the process ID that the stand-in answers with, and the test secret.
+async function standIn(fields, { listed = true, secret = SECRET } = {}) {
+  const port = await freePort();
+  const { child, exited } = await standInOn(port, fields, secret);
+  if (listed) writeFileSync(pidFile(port), `${fields.pid ?? child.pid} ${SECRET}`);
+  return { child, port, exited };
+}
+
+function launch(port) {
+  const env = { ...process.env, PATH: `${BIN}${delimiter}${process.env.PATH}` };
+  return spawnSync(process.execPath, [SERVER, DIR, "main", String(port), "/tidy-office:open"], { encoding: "utf8", env });
+}
+
+// The answer of the server on a port, without its proof.
+async function health(port) {
+  const { proof, ...answer } = await (await fetch(`http://${HOST}:${port}/health?nonce=${NONCE}`)).json();
+  return answer;
+}
+
 describe("server", () => {
   let server;
 
@@ -161,8 +223,25 @@ describe("server", () => {
     rmSync(ROOT, { recursive: true });
   });
 
-  test("names its data folder", async () => {
-    assert.deepEqual(await request("/health"), { status: 200, body: `tidy-office ${DIR}` });
+  test("names its data folder, version and process ID, and signs the nonce with the secret of its pid file", async () => {
+    const { status, body } = await request(`/health?nonce=${NONCE}`);
+    const [, secret] = readFileSync(pidFile(PORT), "utf8").split(" ");
+    const proof = createHmac("sha256", secret).update(NONCE).digest("hex");
+    assert.equal(status, 200);
+    assert.deepEqual(JSON.parse(body), { dir: DIR, version: VERSION, pid: server.pid, proof });
+  });
+
+  test("keeps its process ID and a secret in an owner-only pid file while it runs", async () => {
+    const port = await freePort();
+    const file = pidFile(port);
+    const { child, exited } = await startServer(port);
+    const [listed, secret] = readFileSync(file, "utf8").split(" ");
+    assert.equal(listed, String(child.pid));
+    assert.match(secret, /^[0-9a-f]{64}$/);
+    assert.equal(statSync(file).mode & 0o777, 0o600);
+    child.kill();
+    await exited;
+    assert.equal(existsSync(file), false);
   });
 
   test("serves the page", async () => {
@@ -191,6 +270,12 @@ describe("server", () => {
     for (const agent of ["", "a.b", "../a1", "a1/b"]) {
       const { status } = await request(`/conversation.json?session=main&agent=${encodeURIComponent(agent)}`);
       assert.equal(status, 400, agent);
+    }
+  });
+
+  test("refuses a nonce that is not 64 lowercase hex characters", async () => {
+    for (const nonce of ["", "a".repeat(63), "a".repeat(65), "g".repeat(64), "A".repeat(64)]) {
+      assert.equal((await request(`/health?nonce=${nonce}`)).status, 400, nonce);
     }
   });
 
@@ -405,7 +490,7 @@ describe("server", () => {
     writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
     writeLines(join(PROJECTS, "talk.jsonl"), [reply(toolUse("t1", "Read", { file_path: 5 }))]);
     assert.equal((await request("/conversation.json?session=talk")).status, 500);
-    assert.equal((await request("/health")).status, 200);
+    assert.equal((await request(`/health?nonce=${NONCE}`)).status, 200);
   });
 
   test("refuses an agent that the session did not start", async () => {
@@ -485,6 +570,87 @@ describe("server", () => {
         stderr,
         `Tidy Agent Office could not start on port ${PORT}. Pass another port, like \`${command} ${next}\`.\n`,
       );
+    }
+  });
+
+  test("stops a server of an older version and starts this one", async () => {
+    for (const version of ["0.0.0", `${MAJOR - 1}.${MINOR + 10}.${PATCH + 10}`]) {
+      const { child, port, exited } = await standIn({ dir: DIR, version });
+      const { status, stdout } = launch(port);
+      const answer = await health(port);
+      process.kill(answer.pid);
+      assert.equal(status, 0, version);
+      assert.equal(stdout, `http://${HOST}:${port}/?session=main\n`, version);
+      assert.deepEqual(answer, { dir: DIR, version: VERSION, pid: answer.pid }, version);
+      assert.notEqual(answer.pid, child.pid, version);
+      assert.deepEqual(await exited, [null, "SIGTERM"], version);
+    }
+  });
+
+  test("reuses a server of the same or a newer version", async () => {
+    for (const version of [VERSION, `${MAJOR}.${MINOR}.${PATCH + 1}`, `${MAJOR}.${MINOR + 10}.0`, `${MAJOR + 1}.0.0`]) {
+      const { child, port } = await standIn({ dir: DIR, version });
+      const { status, stdout } = launch(port);
+      const answer = await health(port);
+      child.kill();
+      assert.equal(status, 0, version);
+      assert.equal(stdout, `http://${HOST}:${port}/?session=main\n`, version);
+      assert.deepEqual(answer, { dir: DIR, version, pid: child.pid }, version);
+    }
+  });
+
+  test("stops nothing and reuses nothing when the answer is not this office's", async () => {
+    const older = { dir: DIR, version: "0.0.0" };
+    const cases = [
+      [{ ...older, dir: join(ROOT, "other") }, {}],
+      ...[0, -1, "1", 1.5].map((pid) => [{ ...older, pid }, {}]),
+      [{ dir: DIR }, {}],
+      [{ dir: DIR, version: 1 }, {}],
+      [{ dir: DIR, version: ["0.0.0"] }, {}],
+      [{ dir: DIR, version: "1.3" }, {}],
+      [older, { listed: false }],
+      [{ dir: DIR, version: VERSION }, { listed: false }],
+      [older, { secret: "other-secret" }],
+      [{ dir: DIR, version: VERSION }, { secret: "other-secret" }],
+    ];
+    for (const [fields, options] of cases) {
+      const { child, port } = await standIn(fields, options);
+      const next = port < 65535 ? port + 1 : 65534;
+      const { status, stderr } = launch(port);
+      const answer = await health(port);
+      child.kill();
+      const label = JSON.stringify([fields, options]);
+      assert.equal(status, 1, label);
+      assert.equal(
+        stderr,
+        `Tidy Agent Office could not start on port ${port}. Pass another port, like \`/tidy-office:open ${next}\`.\n`,
+        label,
+      );
+      assert.deepEqual(answer, { pid: child.pid, ...fields }, label);
+    }
+  });
+
+  test("trusts no server on the port of a server that died without removing its pid file", async () => {
+    const port = await freePort();
+    const next = port < 65535 ? port + 1 : 65534;
+    const dead = await startServer(port);
+    dead.child.kill("SIGKILL");
+    await dead.exited;
+    assert.ok(existsSync(pidFile(port)));
+    for (const version of ["0.0.0", VERSION]) {
+      const fields = { dir: DIR, version, pid: dead.child.pid };
+      const { child, exited } = await standInOn(port, fields, SECRET);
+      const { status, stderr } = launch(port);
+      const answer = await health(port);
+      child.kill();
+      await exited;
+      assert.equal(status, 1, version);
+      assert.equal(
+        stderr,
+        `Tidy Agent Office could not start on port ${port}. Pass another port, like \`/tidy-office:open ${next}\`.\n`,
+        version,
+      );
+      assert.deepEqual(answer, fields, version);
     }
   });
 

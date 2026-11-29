@@ -1,5 +1,7 @@
 import { execFile, spawn } from "node:child_process";
-import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { createHmac, randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { closeSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
@@ -13,13 +15,16 @@ const DEFAULT_PORT = 7542;
 const PORT_MIN = 1024;
 const PORT_MAX = 65535;
 const WHOLE_NUMBER = /^\d+$/;
+const SEMVER = /^\d+\.\d+\.\d+$/;
 const COMMANDS = new Set(["/tidy-office:open", "/tidy-office/open"]);
 const [DIR, TARGET, PORT_TEXT, COMMAND] = process.argv.slice(2);
 const PORT = port(PORT_TEXT);
 const ORIGIN = `http://${HOST}:${PORT}`;
 const HOSTS = new Set([`${HOST}:${PORT}`, `localhost:${PORT}`]);
-// A server on the port is this office only when it serves the same data folder.
-const HEALTH = `tidy-office ${DIR}`;
+// The process ID and a secret of the server on the port, in an owner-only file of the data folder.
+// A server that signs a nonce with the secret runs with the user's own access to the file.
+const PID_FILE = `server-${PORT}.pid`;
+const NONCE = /^[0-9a-f]{64}$/;
 const SESSION = /^[A-Za-z0-9_-]+$/;
 const KEY = new RegExp(`^${WORD}$`);
 const SHIRT = /^#[0-9a-fA-F]{6}$/;
@@ -39,6 +44,7 @@ const OPENERS = { darwin: ["open"], win32: ["cmd", "/c", "start", ""] };
 const IDLE_MS = 30_000;
 const POLL_MS = 300;
 const SELF = fileURLToPath(import.meta.url);
+const VERSION = JSON.parse(readFileSync(join(SELF, "..", "..", "package.json"), "utf8")).version;
 
 function fail(message) {
   console.error(message);
@@ -54,21 +60,60 @@ function port(text) {
   return value;
 }
 
-async function healthy() {
+function sign(secret, nonce) {
+  return createHmac("sha256", secret).update(nonce).digest("hex");
+}
+
+// The version and process ID of the server on the port, when it is this office: it serves the same data folder,
+// names the process ID in the pid file, and signs a fresh nonce with the secret in that file.
+async function health() {
   try {
-    const response = await fetch(`${ORIGIN}/health`, { signal: AbortSignal.timeout(500) });
-    return (await response.text()) === HEALTH;
+    const nonce = randomBytes(32).toString("hex");
+    const response = await fetch(`${ORIGIN}/health?nonce=${nonce}`, { signal: AbortSignal.timeout(500) });
+    const { dir, version, pid, proof } = await response.json();
+    if (dir !== DIR || typeof version !== "string" || !SEMVER.test(version)) return null;
+    const [listed, secret] = readFileSync(join(DIR, PID_FILE), "utf8").split(" ");
+    if (!Number.isSafeInteger(pid) || pid < 1 || String(pid) !== listed) return null;
+    if (proof !== sign(secret, nonce)) return null;
+    return { version, pid };
   } catch {
-    return false;
+    return null;
   }
+}
+
+// Whether a version of the form x.y.z comes before another, part by part as numbers.
+function older(version, than) {
+  const parts = version.split(".").map(Number);
+  const others = than.split(".").map(Number);
+  const index = parts.findIndex((part, at) => part !== others[at]);
+  return index !== -1 && parts[index] < others[index];
 }
 
 async function waitUntilHealthy() {
   for (let attempt = 0; attempt < 20; attempt++) {
-    if (await healthy()) return true;
+    if ((await health())?.version === VERSION) return true;
     await sleep(150);
   }
   return false;
+}
+
+async function free() {
+  const probe = createServer().listen(PORT, HOST);
+  try {
+    await once(probe, "listening");
+  } catch {
+    return false;
+  }
+  probe.close();
+  await once(probe, "close");
+  return true;
+}
+
+async function waitUntilFree() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (await free()) return;
+    await sleep(150);
+  }
 }
 
 function open(url) {
@@ -80,7 +125,12 @@ async function launch(session) {
   if (!DIR || !SESSION.test(session ?? "") || !COMMANDS.has(COMMAND)) {
     fail(`Usage: node server.mjs <data-dir> <session-id> <port, or "" for ${DEFAULT_PORT}> <open-command>`);
   }
-  if (!(await healthy())) {
+  const running = await health();
+  if (!running || older(running.version, VERSION)) {
+    if (running) {
+      process.kill(running.pid);
+      await waitUntilFree();
+    }
     const options = { detached: true, stdio: "ignore", windowsHide: true };
     spawn(process.execPath, [SELF, DIR, "--serve", String(PORT)], options).unref();
     if (!(await waitUntilHealthy())) {
@@ -189,6 +239,8 @@ function sessions() {
 
 function serve() {
   const page = readFileSync(join(SELF, "..", "index.html"));
+  const identity = { dir: DIR, version: VERSION, pid: process.pid };
+  const secret = randomBytes(32).toString("hex");
   const clients = new Set();
   let idle;
 
@@ -266,7 +318,12 @@ function serve() {
       armIdle();
       return send(response, 200, "application/json; charset=utf-8", JSON.stringify(sessions()));
     }
-    if (url.pathname === "/health") return send(response, 200, "text/plain", HEALTH);
+    if (url.pathname === "/health") {
+      const nonce = url.searchParams.get("nonce") ?? "";
+      if (!NONCE.test(nonce)) return send(response, 400, "text/plain", "Bad nonce");
+      const body = JSON.stringify({ ...identity, proof: sign(secret, nonce) });
+      return send(response, 200, "application/json; charset=utf-8", body);
+    }
     if (url.pathname === "/status.json") {
       const session = url.searchParams.get("session") ?? "";
       if (!SESSION.test(session)) return send(response, 400, "text/plain", "Bad session");
@@ -293,7 +350,12 @@ function serve() {
       return stream(request, response, session);
     }
     send(response, 404, "text/plain", "Not found");
-  }).listen(PORT, HOST);
+  }).listen(PORT, HOST, () => {
+    writeFileSync(join(DIR, PID_FILE), `${process.pid} ${secret}`, { mode: 0o600 });
+    process.on("exit", () => rmSync(join(DIR, PID_FILE), { force: true }));
+    // Node runs no exit handler when a signal it does not handle ends the process.
+    process.on("SIGTERM", () => process.exit(0));
+  });
 
   armIdle();
 }
