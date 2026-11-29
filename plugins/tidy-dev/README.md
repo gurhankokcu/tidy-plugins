@@ -65,15 +65,15 @@ After a build, the manager reviews staged and unstaged changes with the checks o
 
 The manager stops at every gate and waits for you.
 
-| Gate                  | You get                                               | You answer                           |
-| --------------------- | ----------------------------------------------------- | ------------------------------------ |
-| Plan ready            | Goal, steps, questions                                | go, or changes                       |
-| Developer blocked     | Its question                                          | The answer                           |
-| Review done           | Verdict, real thoughts, checks, findings with results | Numbers to fix, or a check to debug  |
-| Fixes done            | What changed, the tester's checks                     | re-review, a check to debug, or done |
-| Outside review pasted | The developer's verdict on each point                 | Numbers to fix                       |
-| Bug diagnosed         | The numbered causes with suggested fixes              | Numbers to fix                       |
-| Check failed          | The tester's table, with the failing output           | A check to debug, or done            |
+| Gate                  | You get                                                         | You answer                           |
+| --------------------- | --------------------------------------------------------------- | ------------------------------------ |
+| Plan ready            | Goal, steps, questions                                          | go, or changes                       |
+| Developer blocked     | Its question                                                    | The answer                           |
+| Review done           | Verdict, real thoughts, checks, findings with results and picks | Numbers to fix, or a check to debug  |
+| Fixes done            | What changed, the tester's checks                               | re-review, a check to debug, or done |
+| Outside review pasted | The developer's verdict on each point                           | Numbers to fix                       |
+| Bug diagnosed         | The numbered causes with suggested fixes                        | Numbers to fix                       |
+| Check failed          | The tester's table, with the failing output                     | A check to debug, or done            |
 
 ### Active skills
 
@@ -144,7 +144,7 @@ In opencode a skill's name starts with `tidy-dev-`, like `tidy-dev-plan`.
 
 The reviewer and security get the plan and the diff, never the developer's reasoning.
 
-1. The reviewer gives a verdict (`ship`, `ship after fixes`, `rethink`), real thoughts, and findings. Security gives its findings.
+1. The reviewer gives a verdict (`ship`, `ship after fixes`, `rethink`), real thoughts, and findings. Security gives its findings. Each finding rates its odds, how likely it is to happen, and its impact, how bad it is if it does: `high`, `med` or `low`.
 2. The developer answers each finding: `agree`, `nit` or `push back`.
 3. The reviewer and security answer each push back: `accept` or `hold`.
 4. The developer answers each held point: `accept` or `hold`.
@@ -157,6 +157,16 @@ The reviewer and security get the plan and the diff, never the developer's reaso
 | `disputed` | Both held. One line of reason from each side    |
 
 You decide the disputed ones.
+
+The manager adds its pick to each finding, from the result, the odds and the impact:
+
+| Pick        | Meaning                              |
+| ----------- | ------------------------------------ |
+| `fix`       | Worth fixing before the change ships |
+| `skip`      | Not worth fixing                     |
+| `your call` | It turns on a decision that is yours |
+
+A `dropped` row is always `skip`. A row with `high` impact that was not dropped is never `skip`.
 
 ## Limits
 

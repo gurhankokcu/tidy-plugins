@@ -82,9 +82,11 @@ The scope and the focus: $ARGUMENTS
 6. The problem is one line. It says who can do what, and how, exactly enough for someone to try it on the running app. The name of a class of holes is not a problem: "SQL injection" says nothing.
 7. The suggested fix is one line: the safe form, at the edge or at the sink, the way the project already does it, with no code block.
 8. The fix is held to the standards too. Never ask for a list of bad values, a check in the browser, an id that is harder to guess, a second escape, or crypto written by hand.
-9. A broken standard with no open path today is a row whose problem says it is not open today. It goes last.
-10. Most serious first: by who can do it, then by what they gain. Anyone before a logged-in user before an admin. Running code or acting as someone else before reading data before learning a detail.
-11. A secret you come across is never copied into a row. Name the file and the line.
+9. The odds say how likely someone is to do it: `high` when anyone can do it with a plain request, `med` when it needs a login, a role or a less common state, `low` when it needs rare access, timing or a chain of steps, or no path is open today.
+10. The impact says how bad it is when it happens: `high` when someone runs code, acts as someone else, or reads or changes data or a secret that is not theirs, `med` when a service goes down or runs up a bill, `low` when they only learn a detail. Rate it apart from the odds.
+11. A broken standard with no open path today is a row whose problem says it is not open today. It goes last.
+12. Most serious first: by who can do it, then by what they gain. Anyone before a logged-in user before an admin. Running code or acting as someone else before reading data before learning a detail.
+13. A secret you come across is never copied into a row. Name the file and the line.
 
 ### Honesty
 
@@ -98,9 +100,9 @@ The scope and the focus: $ARGUMENTS
 
 ## Report
 
-| #   | Part          | Holds                                                                                                                                       |
-| --- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Findings:** | A numbered table with the columns `#`, `Kind`, `File:line`, `Problem` and `Suggested fix`. Most serious first. One line when there are none |
+| #   | Part          | Holds                                                                                                                                                         |
+| --- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Findings:** | A numbered table with the columns `#`, `Kind`, `File:line`, `Problem`, `Suggested fix`, `Odds` and `Impact`. Most serious first. One line when there are none |
 
 Nothing else: no intro, no summary of the change, no list of what is safe, no commit message.
 

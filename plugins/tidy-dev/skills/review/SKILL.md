@@ -85,7 +85,9 @@ The scope and the focus: $ARGUMENTS
 4. The problem is one line. It says what goes wrong, and for which input or state. "No null check" is not a problem. "Throws for a deleted order" is.
 5. The suggested fix is one line: the smallest change that closes the problem, with no code block.
 6. The fix is held to the standards too. Never ask for a guard against a case that cannot happen, a `catch` that hides, a comment that fails the test, an option nobody uses, a helper that makes siblings share code, or a test for a rename.
-7. Most serious first: what breaks for a user, then what misleads or breaks the next change, then what is only extra.
+7. The odds say how likely the problem is to happen: `high` in normal use, `med` for a less common input or state, `low` only for a rare input, state or timing.
+8. The impact says how bad it is when it happens: `high` when data is lost or wrong or a user's main flow breaks, `med` when a feature goes wrong and the main flow still works, `low` when it costs only the next change or a few extra lines. Rate it apart from the odds.
+9. Most serious first: what breaks for a user, then what misleads or breaks the next change, then what is only extra.
 
 ### Verdict
 
@@ -120,11 +122,11 @@ The scope and the focus: $ARGUMENTS
 
 ## Report
 
-| #   | Part               | Holds                                                                                                                                       |
-| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Verdict:**       | `ship`, `ship after fixes` or `rethink`                                                                                                     |
-| 2   | **Real thoughts:** | Two to five short lines on the approach and the overall quality                                                                             |
-| 3   | **Findings:**      | A numbered table with the columns `#`, `Kind`, `File:line`, `Problem` and `Suggested fix`. Most serious first. One line when there are none |
+| #   | Part               | Holds                                                                                                                                                         |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Verdict:**       | `ship`, `ship after fixes` or `rethink`                                                                                                                       |
+| 2   | **Real thoughts:** | Two to five short lines on the approach and the overall quality                                                                                               |
+| 3   | **Findings:**      | A numbered table with the columns `#`, `Kind`, `File:line`, `Problem`, `Suggested fix`, `Odds` and `Impact`. Most serious first. One line when there are none |
 
 Nothing else: no intro, no summary of the change, no list of what is good, no commit message.
 

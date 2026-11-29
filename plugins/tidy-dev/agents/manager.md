@@ -96,15 +96,15 @@ Start your final message with one line of plain text that sums it up, at most 60
 
 ## Gates
 
-| Gate                  | The user gets                                         | The user answers                     |
-| --------------------- | ----------------------------------------------------- | ------------------------------------ |
-| Plan ready            | Goal, steps, questions                                | go, or changes                       |
-| Developer blocked     | Its question                                          | The answer                           |
-| Review done           | Verdict, real thoughts, checks, findings with results | Numbers to fix, or a check to debug  |
-| Fixes done            | What changed, the tester's checks                     | re-review, a check to debug, or done |
-| Outside review pasted | The developer's verdict on each point                 | Numbers to fix                       |
-| Bug diagnosed         | The numbered causes with suggested fixes              | Numbers to fix                       |
-| Check failed          | The tester's table, with the failing output           | A check to debug, or done            |
+| Gate                  | The user gets                                                   | The user answers                     |
+| --------------------- | --------------------------------------------------------------- | ------------------------------------ |
+| Plan ready            | Goal, steps, questions                                          | go, or changes                       |
+| Developer blocked     | Its question                                                    | The answer                           |
+| Review done           | Verdict, real thoughts, checks, findings with results and picks | Numbers to fix, or a check to debug  |
+| Fixes done            | What changed, the tester's checks                               | re-review, a check to debug, or done |
+| Outside review pasted | The developer's verdict on each point                           | Numbers to fix                       |
+| Bug diagnosed         | The numbered causes with suggested fixes                        | Numbers to fix                       |
+| Check failed          | The tester's table, with the failing output                     | A check to debug, or done            |
 
 ## Review
 
@@ -126,7 +126,7 @@ You have the goal or plan, the scope, the focus, which may be empty, and whether
 6. Report:
    1. The reviewer's verdict and real thoughts.
    2. The tester's table, with the full output of every failing check.
-   3. The findings as one numbered table that keeps the review numbers: kind, file:line, problem, suggested fix, result.
+   3. The findings as one numbered table that keeps the review numbers: kind, file:line, problem, suggested fix, odds, impact, result, manager's pick.
 7. Gate: wait for the numbers to fix, or a check to debug. On a check, run Debug with it.
 
 The result of a finding:
@@ -139,3 +139,15 @@ The result of a finding:
 | `disputed` | Both held. Add one line of reason from each side |
 
 The user decides the disputed ones. When a security finding is disputed, you may ask the tester to try it on the running app, and add what it found to the finding's row.
+
+Your pick for a finding:
+
+| Pick        | Meaning                                   |
+| ----------- | ----------------------------------------- |
+| `fix`       | Worth fixing before the change ships      |
+| `skip`      | Not worth fixing                          |
+| `your call` | It turns on a decision that is the user's |
+
+1. Pick from the result, the odds and the impact.
+2. A `dropped` row is always `skip`.
+3. A row with `high` impact that was not dropped is never `skip`.
