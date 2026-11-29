@@ -1,6 +1,6 @@
 # tidy-office
 
-A pixel office in the browser for Claude Code and opencode. Each agent sits at its desk while it works and leaves when it is done.
+A pixel office in the browser for Claude Code and opencode. Each agent sits at its desk while it works and stays in its seat when it stops.
 
 It works for any team of agents, with no setup.
 
@@ -94,8 +94,12 @@ Session files older than a day, `<session>.jsonl` and `<session>.status.json`, a
 | Desks              | One per agent of the team: the name as the title, the agent's `color` as the shirt |
 | Guests             | Agents from outside the team sit at the guest desk, labelled with their type       |
 | Same agent at once | The desk grows to 3 seats. More show as a `+N` badge                               |
+| Full desk          | With 3 seats taken, a new agent takes the seat of the first stopped one            |
 | Name plate         | The seat name, and under it the model and effort                                   |
 | Bubble             | What the agent is doing while it works. Its last message when it stops             |
+| Stopped agent      | Stays in its seat, dimmed, with a dark screen and a faded bubble                   |
+| Resumed agent      | Works again in its seat. If a full desk gave the seat away, it sits again          |
+| Session end        | Every agent stops in its seat, the main agent too                                  |
 
 | Point         | Claude Code                                     | opencode                                                                |
 | ------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
@@ -160,7 +164,7 @@ It also writes `limits.json` for the bar, and `<session>.status.json`, which giv
 | A view, not a control     | Both        | The page only shows. It cannot stop or steer an agent                                                                                    |
 | Agents it cannot find     | Claude Code | A plugin loaded with `--plugin-dir`, agents in a subfolder, and agents listed in a manifest's `agents` field. They sit at the guest desk |
 | Agents it cannot find     | opencode    | An agent whose ID is not of the form `team/agent`. It sits at the guest desk                                                             |
-| An agent stopped with Esc | Claude Code | It never reports that it stopped. It leaves when the next prompt is sent                                                                 |
+| An agent stopped with Esc | Claude Code | It never reports that it stopped. It shows as stopped when the next prompt is sent                                                       |
 | A run with `claude -p`    | Claude Code | It exits before the hook of its last `Stop` is done, so that `Stop` is not recorded                                                      |
 | The limits bar            | Claude Code | It only changes while a session runs its status line                                                                                     |
 | The data folder path      | Claude Code | Another plugins root (`CLAUDE_CODE_PLUGIN_CACHE_DIR`) moves it, and the status line command must follow                                  |

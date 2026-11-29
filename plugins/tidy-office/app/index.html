@@ -227,6 +227,7 @@
         text-shadow: 1px 1px 0 var(--ink);
       }
 
+      .plate[data-state="done"],
       .plate[data-state="empty"] {
         opacity: 0.6;
       }
@@ -335,7 +336,7 @@
       const DEFAULT_OFFICE = { title: "", guests: { title: "Guests", shirt: "#8a8f98" }, agents: {} };
       const SKINS = ["#f1c7a5", "#d9a07a", "#a8714f", "#6e4630"];
       const HAIR_COLORS = ["#1d1d1d", "#3b2a1f", "#7a4a2a", "#d9a35b", "#a33b2f", "#c0cbdc"];
-      const SCREENS = { working: "#1d2b53", idle: "#141a2e", empty: "#0c0e14" };
+      const SCREENS = { working: "#1d2b53", idle: "#141a2e", done: "#0c0e14", empty: "#0c0e14" };
       const SHADOW = "rgba(0, 0, 0, 0.25)";
       const STEAM = "rgba(244, 244, 244, 0.55)";
       const GLARE = "rgba(255, 255, 255, 0.12)";
@@ -938,7 +939,7 @@
       }
 
       function newAgent(id, type, state) {
-        return { id, type, state, model: null, effort: null, activity: null, message: null, desk: null, seat: 0 };
+        return { id, type, state, model: null, effort: null, activity: null, message: null, desk: null };
       }
 
       function officeName(type) {
@@ -963,29 +964,27 @@
 
       function sit(agent) {
         const desk = deskFor(agent);
-        let index = 0;
-        while (desk.seats[index]?.agentId) index++;
-        desk.seats[index] = { agentId: agent.id, message: null };
+        let index = desk.seats.length;
+        const stopped = index < MAX_SEATS ? -1 : desk.seats.findIndex((seat) => occupant(seat).state === "done");
+        if (stopped !== -1) {
+          occupant(desk.seats[stopped]).desk = null;
+          index = stopped;
+        }
+        desk.seats[index] = agent.id;
         agent.desk = desk;
-        agent.seat = index;
       }
 
       function arrive(agent) {
         if (!agent.desk) sit(agent);
       }
 
-      function leave(agent) {
-        if (!agent.desk) return;
-        agent.desk.seats[agent.seat] = { agentId: null, message: agent.message };
-        agent.desk = null;
-      }
-
       function dismiss(agent) {
         agent.state = "done";
-        leave(agent);
       }
 
       function build() {
+        const seated = [...agents.values()].filter((agent) => agent.desk);
+        seated.sort((a, b) => a.desk.seats.indexOf(a.id) - b.desk.seats.indexOf(b.id));
         const main = agents.get("main");
         prefix = officeName(main.type);
         office = prefix ? offices[prefix] : DEFAULT_OFFICE;
@@ -993,10 +992,11 @@
         const index = own.findIndex((desk) => desk.agent === agentName(main.type));
         const top = { ...(index === -1 ? makeDesk(null, MAIN, false) : own.splice(index, 1)[0]), top: true };
         desks = [top, ...own, makeDesk(null, office.guests, true)];
-        for (const agent of agents.values()) {
-          agent.desk = null;
-          if (agent.state !== "done") sit(agent);
+        for (const agent of seated) {
+          agent.desk = deskFor(agent);
+          agent.desk.seats.push(agent.id);
         }
+        arrive(main);
       }
 
       function reset() {
@@ -1041,6 +1041,7 @@
             agent.effort = event.effort ?? null;
             agent.state = "working";
             agent.activity = null;
+            agent.message = null;
             arrive(agent);
             break;
           case "PreToolUse":
@@ -1063,11 +1064,11 @@
       }
 
       function occupant(seat) {
-        return seat?.agentId ? agents.get(seat.agentId) : undefined;
+        return agents.get(seat);
       }
 
       function visibleSeats(desk) {
-        return Math.min(MAX_SEATS, Math.max(1, desk.seats.findLastIndex((seat) => seat?.agentId) + 1));
+        return Math.min(MAX_SEATS, Math.max(1, desk.seats.length));
       }
 
       function rows(items) {
@@ -1114,8 +1115,8 @@
         return desk.type && Object.hasOwn(definitions, desk.type) ? specText(definitions[desk.type]) : "";
       }
 
-      function bubbleText(agent, seat) {
-        if (!agent) return seat?.message;
+      function bubbleText(agent) {
+        if (!agent) return null;
         return agent.state === "working" ? agent.activity : agent.message;
       }
 
@@ -1126,11 +1127,11 @@
         return node;
       }
 
-      function bubbleView(agent, seat) {
-        const text = bubbleText(agent, seat) ?? "";
+      function bubbleView(agent) {
+        const text = bubbleText(agent) ?? "";
         const bubble = element("div", "bubble");
         bubble.classList.toggle("empty", !text);
-        bubble.classList.toggle("old", !agent);
+        bubble.classList.toggle("old", agent?.state === "done");
         bubble.title = text;
         bubble.append(element("p", "", text));
         return bubble;
@@ -1161,13 +1162,12 @@
         const frameBox = element("div", "frame");
         const plates = element("div", "cells plates");
         for (let index = 0; index < count; index++) {
-          const seat = desk.seats[index];
-          const agent = occupant(seat);
-          bubbles.append(bubbleView(agent, seat));
+          const agent = occupant(desk.seats[index]);
+          bubbles.append(bubbleView(agent));
           plates.append(plateView(desk, index, agent));
         }
         frameBox.append(canvasView(LEFT + SEAT * count, DESK_HEIGHT, (canvas) => drawDesk(canvas, desk)), plates);
-        const overflow = desk.seats.slice(MAX_SEATS).filter((seat) => seat?.agentId).length;
+        const overflow = Math.max(0, desk.seats.length - MAX_SEATS);
         if (overflow) frameBox.append(element("div", "badge", `+${overflow}`));
         view.append(bubbles, frameBox);
         return view;
