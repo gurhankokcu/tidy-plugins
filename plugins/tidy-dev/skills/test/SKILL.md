@@ -121,12 +121,12 @@ A check is a command the project already has. Look for it in this order:
 
 ## Report
 
-| #   | Part          | Holds                                                                                                                                                             |
-| --- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Checks:**   | A numbered table with the columns `#`, `Check`, `Command` and `Result`. In the order they ran, the tries on the app last. One line when the project has no checks |
-| 2   | **Output:**   | For each `fail`, its number and its output in a code block. For each `not run`, its number and the reason in one line. Left out when every row is `pass`          |
-| 3   | **Notes:**    | A numbered list: a kind with no check, a file that a check changed, data or a process left behind. Left out when empty                                            |
-| 4   | **Question:** | The decision that stopped the run. Left out when there is none                                                                                                    |
+| #   | Part          | Holds                                                                                                                                                                                                                                                           |
+| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Checks:**   | A numbered table with the columns `#`, `Check`, `Command` and `Result`. In the order they ran, the tries on the app last. One line when the project has no checks                                                                                               |
+| 2   | **Output:**   | For each `fail`, its number and its output in a code block. For each `not run`, its number and the reason in one line. Left out when every row is `pass`                                                                                                        |
+| 3   | **Notes:**    | A numbered list: a kind with no check, a file that a check changed, data or a process left behind. Left out when empty                                                                                                                                          |
+| 4   | **Question:** | The decision that stopped the run, its 2 to 4 options, and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead. Left out when there is none |
 
 Nothing else: no intro, no summary, no cause, no advice, no commit message.
 

@@ -19,7 +19,7 @@ const SKILLS = [
 const COMMANDS = ["debug", "develop", "fix", "plan", "reply", "review", "security-check", "test"];
 const READ_ONLY = ["edit", "subagent", "question", "webfetch", "websearch"];
 const DENIED = {
-  developer: [],
+  developer: ["question"],
   manager: ["edit"],
   planner: READ_ONLY,
   reviewer: READ_ONLY,
@@ -34,7 +34,7 @@ const COLORS = {
   security: "#e0524f",
   tester: "#3cc4c9",
 };
-const CLAUDE_ONLY =/tidy-dev:|CLAUDE_PLUGIN_ROOT|Skill tool|SendMessage|claude --|\$ARGUMENTS/;
+const CLAUDE_ONLY = /tidy-dev:|CLAUDE_PLUGIN_ROOT|Skill tool|AskUserQuestion|SendMessage|claude --|\$ARGUMENTS/;
 
 async function setup() {
   const agents = new Map();
@@ -67,7 +67,10 @@ describe("opencode plugin", async () => {
   const { agents, skills, commands, prompts } = await setup();
 
   test("adds each agent of the team", () => {
-    assert.deepEqual([...agents.keys()].sort(), AGENTS.map((name) => `tidy-dev/${name}`));
+    assert.deepEqual(
+      [...agents.keys()].sort(),
+      AGENTS.map((name) => `tidy-dev/${name}`),
+    );
   });
 
   test("makes the manager the only primary agent", () => {
@@ -85,18 +88,33 @@ describe("opencode plugin", async () => {
   test("denies each agent the actions its tools leave out", () => {
     for (const name of AGENTS) {
       assert.deepEqual(
-        agents.get(`tidy-dev/${name}`).permissions,
+        agents.get(`tidy-dev/${name}`).permissions.filter(({ effect }) => effect === "deny"),
         DENIED[name].map((action) => ({ action, resource: "*", effect: "deny" })),
       );
     }
   });
 
+  test("allows only the manager to ask the user", () => {
+    for (const name of AGENTS) {
+      assert.deepEqual(
+        agents.get(`tidy-dev/${name}`).permissions.filter(({ effect }) => effect === "allow"),
+        name === "manager" ? [{ action: "question", resource: "*", effect: "allow" }] : [],
+      );
+    }
+  });
+
   test("adds each skill of the team", () => {
-    assert.deepEqual([...skills.keys()].sort(), SKILLS.map((name) => `tidy-dev-${name}`));
+    assert.deepEqual(
+      [...skills.keys()].sort(),
+      SKILLS.map((name) => `tidy-dev-${name}`),
+    );
   });
 
   test("adds a command for each skill that takes input", () => {
-    assert.deepEqual([...commands.keys()].sort(), COMMANDS.map((name) => `tidy-dev/${name}`));
+    assert.deepEqual(
+      [...commands.keys()].sort(),
+      COMMANDS.map((name) => `tidy-dev/${name}`),
+    );
   });
 
   test("leaves no Claude Code text", () => {
@@ -108,6 +126,12 @@ describe("opencode plugin", async () => {
       assert.doesNotMatch(description, CLAUDE_ONLY);
       assert.doesNotMatch(content, CLAUDE_ONLY);
     }
+  });
+
+  test("names the typed answer as opencode does", () => {
+    for (const { system } of agents.values()) assert.doesNotMatch(system, /"Other"/);
+    for (const { content } of skills.values()) assert.doesNotMatch(content, /"Other"/);
+    assert.match(agents.get("tidy-dev/manager").system, /"Type your own answer"/);
   });
 
   test("sends a command to the session as a request for its skill", () => {

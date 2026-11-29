@@ -63,17 +63,17 @@ After a build, the manager reviews staged and unstaged changes with the checks o
 
 ### Gates
 
-The manager stops at every gate and waits for you.
+The manager stops at every gate and asks you in a dialog. You answer with the arrow keys and Enter, and type only under "Other", or when the manager asks for plan changes in plain text. In opencode, "Other" is called "Type your own answer". Each question explains itself and shows the manager's advice: the "(Recommended)" option first, and with 3 or more options the "(Next best)" option second. Findings, causes and points come one question each, up to 4 at a time.
 
-| Gate                  | You get                                                         | You answer                           |
-| --------------------- | --------------------------------------------------------------- | ------------------------------------ |
-| Plan ready            | Goal, steps, questions                                          | go, or changes                       |
-| Developer blocked     | Its question                                                    | The answer                           |
-| Review done           | Verdict, real thoughts, checks, findings with results and picks | Numbers to fix, or a check to debug  |
-| Fixes done            | What changed, the tester's checks                               | re-review, a check to debug, or done |
-| Outside review pasted | The developer's verdict on each point                           | Numbers to fix                       |
-| Bug diagnosed         | The numbered causes with suggested fixes                        | Numbers to fix                       |
-| Check failed          | The tester's table, with the failing output                     | A check to debug, or done            |
+| Gate                  | You get                                                                   | You answer                                                                                     |
+| --------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Plan ready            | Goal, steps, questions                                                    | Go or Change the plan, and the planner's questions                                             |
+| Developer blocked     | Its question                                                              | One of its options                                                                             |
+| Review done           | Verdict, real thoughts, checks, findings with results and recommendations | Fix or Skip for each finding, and Debug a check or Done when a check failed and none is to fix |
+| Fixes done            | What changed, the tester's checks                                         | Re-review, Done, or Debug a check when a check failed                                          |
+| Outside review pasted | The developer's verdict on each point                                     | Fix or Skip for each point                                                                     |
+| Bug diagnosed         | The numbered causes with suggested fixes                                  | Fix or Skip for each cause                                                                     |
+| Check failed          | The tester's table, with the failing output                               | Debug a check, or Done                                                                         |
 
 ### Active skills
 
@@ -158,13 +158,13 @@ The reviewer and security get the plan and the diff, never the developer's reaso
 
 You decide the disputed ones.
 
-The manager adds its pick to each finding, from the result, the odds and the impact:
+The manager adds its recommendation to each finding, from the result, the odds and the impact:
 
-| Pick        | Meaning                              |
-| ----------- | ------------------------------------ |
-| `fix`       | Worth fixing before the change ships |
-| `skip`      | Not worth fixing                     |
-| `your call` | It turns on a decision that is yours |
+| Recommendation | Meaning                              |
+| -------------- | ------------------------------------ |
+| `fix`          | Worth fixing before the change ships |
+| `skip`         | Not worth fixing                     |
+| `your call`    | It turns on a decision that is yours |
 
 A `dropped` row is always `skip`. A row with `high` impact that was not dropped is never `skip`.
 

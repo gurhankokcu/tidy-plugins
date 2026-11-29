@@ -15,7 +15,8 @@ The feature: $ARGUMENTS
 
 1. When the line above is empty, the feature is in the request that named this skill.
 2. Changes to a plan you made are input too. Change the plan and report it whole again.
-3. With no feature, stop and say so.
+3. The user's answer to a question you returned is input too. Write the steps for it, and leave the question out of the report.
+4. With no feature, stop and say so.
 
 ## Limits
 
@@ -65,7 +66,7 @@ The feature: $ARGUMENTS
 
 1. A question is a decision only the user can make: what the feature does in a case the request does not settle, a new dependency, who may use a new door, a protection that would have to be switched off, data that gets deleted, a public surface that breaks.
 2. What the code, the project's rules, if any, or the standards answer is not a question. Read instead of asking. Names, files and structure follow the code that is there.
-3. A question is one line: the decision, the options, and the one you would pick. It names the steps that wait for it.
+3. A question is one line: the decision, 2 to 4 options, and the one you would pick. It names the steps that wait for it. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead.
 4. Where the user gave no choice, the steps are written for the option you would pick.
 5. Never ask to be safe. A plan with no question is normal.
 

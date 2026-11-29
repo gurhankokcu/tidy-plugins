@@ -40,6 +40,8 @@ const REPLACEMENTS = [
   [new RegExp(`/${PLUGIN}:([\\w-]+)`, "g"), (_, name) => `/${commandId(name)}`],
   [new RegExp(`${PLUGIN}:([\\w-]+)`, "g"), (_, name) => teamId(name)],
   ["the Skill tool", "the skill tool"],
+  ["the AskUserQuestion tool", "the question tool"],
+  ['"Other"', '"Type your own answer"'],
   [
     ", unless the table says it is loaded at start.",
     ". Before your first job, also load the ones the table says are loaded at start.",
@@ -48,7 +50,7 @@ const REPLACEMENTS = [
   ["Keep the agent IDs", "Keep the session IDs"],
   [/ Start it with `claude --agent [^`]+`\./g, ""],
 ];
-const CLAUDE_ONLY = new RegExp(`${PLUGIN}:|CLAUDE_PLUGIN_ROOT|Skill tool|SendMessage|claude --`);
+const CLAUDE_ONLY = new RegExp(`${PLUGIN}:|CLAUDE_PLUGIN_ROOT|Skill tool|AskUserQuestion|SendMessage|claude --`);
 
 const ARGUMENTS = /^(.*: \$ARGUMENTS)\n\n/m;
 const NO_ARGUMENTS = "When the line above is empty, the ";
@@ -104,6 +106,17 @@ function deniedActions({ tools, disallowedTools }) {
   return [];
 }
 
+function rule(action, effect) {
+  return { action, resource: "*", effect };
+}
+
+// opencode asks the user before an action that no rule settles, so every agent gets a rule for the question tool.
+function permissions(name, fields) {
+  const denied = deniedActions(fields);
+  if (name === PRIMARY_AGENT) return [...denied.map((action) => rule(action, "deny")), rule("question", "allow")];
+  return [...new Set([...denied, "question"])].map((action) => rule(action, "deny"));
+}
+
 function color(name) {
   if (!Object.hasOwn(COLORS, name)) throw new Error(`${name} has no opencode color`);
   return COLORS[name];
@@ -117,7 +130,7 @@ function agent(name) {
     mode: name === PRIMARY_AGENT ? "primary" : "subagent",
     color: color(fields.color),
     system: convert(body).trim(),
-    permissions: deniedActions(fields).map((action) => ({ action, resource: "*", effect: "deny" })),
+    permissions: permissions(name, fields),
   };
 }
 

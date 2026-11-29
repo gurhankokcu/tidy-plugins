@@ -16,7 +16,8 @@ The numbers: $ARGUMENTS
 1. When the line above is empty, the numbers are in the request that named this skill.
 2. The numbers point into the last numbered table: the findings of a review, the verdicts of a reply, or the causes of a debug.
 3. The user's answer to a question you returned is input too. Go on with the point from where it stopped.
-4. With no table or no numbers, stop and say so.
+4. A fix the user chose for a point, or a note the user gave for it, is input too. It is the way to fix that point.
+5. With no table or no numbers, stop and say so.
 
 ## Limits
 
@@ -45,7 +46,7 @@ The numbers: $ARGUMENTS
 3. A fix is the smallest change that closes the point. The code around it stays: no rewrite, no rename, no reorder.
 4. The same fault in the point's siblings is the same point. Fix it in all of them, and name them in the report.
 5. A different fault you see on the way is one line in the report. It is not fixed.
-6. The point's problem is what gets fixed. The suggested fix is the way to do it, unless it breaks a standard or does not fit the code. Then fix it another way, and say how in the report.
+6. The point's problem is what gets fixed. The suggested fix is the way to do it, unless it breaks a standard or does not fit the code. Then fix it another way, and say how in the report. A fix the user chose is never swapped: when it breaks a standard or does not fit the code, stop and return the question.
 7. A point the code no longer has is not fixed again. The report says it is gone.
 
 ### Tests
@@ -62,7 +63,7 @@ The numbers: $ARGUMENTS
 2. What the table, the code, the project's rules, if any, or the standards answer is not a question. Read instead of asking.
 3. Stop means stop, for that point. No guess marked as an assumption, no "for now", no both ways behind a flag.
 4. A question on one point does not stop the others. Fix the rest, and return the question with the report.
-5. A question is one line: the number, the decision, the options, and the one you would pick.
+5. A question is one line: the number, the decision, 2 to 4 options, and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead.
 
 ## Report
 

@@ -91,13 +91,13 @@ The bug: $ARGUMENTS
 
 ## Report
 
-| #   | Part            | Holds                                                                                                                         |
-| --- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Bug:**        | One line: what happens, what should happen, and for which input or state                                                      |
-| 2   | **Reproduced:** | `yes`, with the command or the steps and what they showed, in a code block. Or `no`, with what was tried, in one line         |
-| 3   | **Causes:**     | A numbered table with the columns `#`, `File:line`, `Cause` and `Suggested fix`. The root first. One line when there are none |
-| 4   | **Notes:**      | A numbered list: faults seen on the way, what was not done, data or a process left behind. Left out when empty                |
-| 5   | **Question:**   | The decision that stopped the search. Left out when there is none                                                             |
+| #   | Part            | Holds                                                                                                                                                                                                                                                              |
+| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Bug:**        | One line: what happens, what should happen, and for which input or state                                                                                                                                                                                           |
+| 2   | **Reproduced:** | `yes`, with the command or the steps and what they showed, in a code block. Or `no`, with what was tried, in one line                                                                                                                                              |
+| 3   | **Causes:**     | A numbered table with the columns `#`, `File:line`, `Cause` and `Suggested fix`. The root first. One line when there are none                                                                                                                                      |
+| 4   | **Notes:**      | A numbered list: faults seen on the way, what was not done, data or a process left behind. Left out when empty                                                                                                                                                     |
+| 5   | **Question:**   | The decision that stopped the search, its 2 to 4 options, and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead. Left out when there is none |
 
 Nothing else: no intro, no story of the search, no list of suspects, no commit message.
 

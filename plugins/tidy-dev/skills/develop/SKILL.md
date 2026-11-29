@@ -59,7 +59,7 @@ The steps and notes: $ARGUMENTS
 2. What the plan, the code, the project's rules, if any, or the standards answer is not a question. Read instead of asking.
 3. Stop means stop. No guess marked as an assumption, no "for now", no both ways behind a flag.
 4. Stop before you write when you can. When you are stopped halfway, leave the tree as it is and report what is done.
-5. A question is one line: the decision, the options, and the one you would pick.
+5. A question is one line: the decision, 2 to 4 options, and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead.
 
 ## Report
 
