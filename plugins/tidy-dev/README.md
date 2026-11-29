@@ -52,15 +52,26 @@ Start the manager and talk to it:
 
 Review words:
 
-| You say         | Meaning                         |
-| --------------- | ------------------------------- |
-| Nothing more    | Staged changes only, checks off |
-| "all"           | Adds unstaged changes           |
-| "full"          | Turns the checks on             |
-| "e2e"           | Adds the end-to-end tests       |
-| Any other words | The focus                       |
+| You say                      | Meaning                                              |
+| ---------------------------- | ---------------------------------------------------- |
+| Nothing more                 | The scope from context, checks off                   |
+| "all"                        | Staged and unstaged changes                          |
+| Commits, a branch or a range | That range: "last N commits" is `HEAD~N..HEAD`       |
+| "project"                    | Every tracked file. A spec file you name is the goal |
+| "full"                       | Turns the checks on                                  |
+| "e2e"                        | Adds the end-to-end tests                            |
+| Any other words              | The focus                                            |
 
-After a build, the manager reviews staged and unstaged changes with the checks on. After every fix, it reviews the whole change again with the checks on: with the focus of the last review of the same work and its scope plus unstaged changes, or staged and unstaged changes when there was none. A finding that was skipped, by you or by the loop, stays out while the code under it is the same.
+With no scope in your words, the first row of context that holds sets it:
+
+| Context                                           | The scope                   |
+| ------------------------------------------------- | --------------------------- |
+| The team built or fixed the change in this work   | Staged and unstaged changes |
+| You edited by hand, and something is staged       | Staged changes only         |
+| Nothing is staged, and unstaged changes are there | Staged and unstaged changes |
+| Still unclear                                     | The manager asks you once   |
+
+After a build, the manager reviews staged and unstaged changes with the checks on. When the build holds the plan's end-to-end step, the `tester` first runs the end-to-end tests once. When they fail, the review of the build still runs after you choose Debug or Done, and a fix of them runs them once more before its review. After every fix, it reviews the whole change again with the checks on: with the focus of the last review of the same work and its scope plus unstaged changes, or staged and unstaged changes when there was none or it was a range or project review. A finding that was skipped, by you or by the loop, stays out while the code under it is the same, and so does a point or a risk you settled by name.
 
 ### Gates
 
@@ -92,16 +103,16 @@ An agent's question pauses the loop, and so does the question of which fix to ta
 
 Without the manager, start a plain session and type one active skill at a time. Each skill holds the whole job, so your session does the work the agent would do.
 
-| Claude Code                              | opencode                                 | Does                                                                  |
-| ---------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
-| `/tidy-dev:plan <feature>`               | `/tidy-dev/plan <feature>`               | Splits the feature into small numbered steps. Changes no code         |
-| `/tidy-dev:develop [steps] [notes]`      | `/tidy-dev/develop [steps] [notes]`      | Builds the given step with its tests, or the next step not built      |
-| `/tidy-dev:review [all] [focus]`         | `/tidy-dev/review [all] [focus]`         | Reviews the change in a fresh `reviewer` agent, so it stays blind     |
-| `/tidy-dev:security-check [all] [focus]` | `/tidy-dev/security-check [all] [focus]` | Reviews the change for security in a fresh `security` agent           |
-| `/tidy-dev:reply <pasted review>`        | `/tidy-dev/reply <pasted review>`        | Answers each point of a review with a verdict. Changes no code        |
-| `/tidy-dev:fix <numbers>`                | `/tidy-dev/fix <numbers>`                | Fixes the picked numbers and touches nothing else                     |
-| `/tidy-dev:test [e2e] [app] [focus]`     | `/tidy-dev/test [e2e] [app] [focus]`     | Runs lint, type checks and tests. `app` also starts the app           |
-| `/tidy-dev:debug <bug>`                  | `/tidy-dev/debug <bug>`                  | Finds the cause of a bug and reports numbered causes. Changes no code |
+| Claude Code                                | opencode                                   | Does                                                                  |
+| ------------------------------------------ | ------------------------------------------ | --------------------------------------------------------------------- |
+| `/tidy-dev:plan <feature>`                 | `/tidy-dev/plan <feature>`                 | Splits the feature into small numbered steps. Changes no code         |
+| `/tidy-dev:develop [steps] [notes]`        | `/tidy-dev/develop [steps] [notes]`        | Builds the given step with its tests, or the next step not built      |
+| `/tidy-dev:review [scope] [focus]`         | `/tidy-dev/review [scope] [focus]`         | Reviews the change in a fresh `reviewer` agent, so it stays blind     |
+| `/tidy-dev:security-check [scope] [focus]` | `/tidy-dev/security-check [scope] [focus]` | Reviews the change for security in a fresh `security` agent           |
+| `/tidy-dev:reply <pasted review>`          | `/tidy-dev/reply <pasted review>`          | Answers each point of a review with a verdict. Changes no code        |
+| `/tidy-dev:fix <numbers>`                  | `/tidy-dev/fix <numbers>`                  | Fixes the picked numbers and touches nothing else                     |
+| `/tidy-dev:test [e2e] [app] [focus]`       | `/tidy-dev/test [e2e] [app] [focus]`       | Runs lint, type checks and tests. `app` also starts the app           |
+| `/tidy-dev:debug <bug>`                    | `/tidy-dev/debug <bug>`                    | Finds the cause of a bug and reports numbered causes. Changes no code |
 
 | Tool        | How the fresh agent of a review starts    |
 | ----------- | ----------------------------------------- |
@@ -155,9 +166,9 @@ In opencode a skill's name starts with `tidy-dev-`, like `tidy-dev-plan`.
 
 ### The review debate
 
-The reviewer and security get the plan and the diff, never the developer's reasoning.
+The reviewer and security get the plan, your decisions and the diff, never the developer's reasoning.
 
-1. The reviewer gives a verdict (`ship`, `ship after fixes`, `rethink`), real thoughts, and findings. Security gives its findings. Each finding rates its odds, how likely it is to happen, and its impact, how bad it is if it does: `high`, `med` or `low`.
+1. The reviewer gives a verdict (`ship`, `ship after fixes`, `rethink`), real thoughts, and findings. Security gives its findings. Each finding rates its odds, how likely it is to happen, and its impact, how bad it is if it does: `high`, `med` or `low`. It also gives the size of its fix: the files and rough lines.
 2. The developer answers each finding: `agree`, `nit` or `push back`.
 3. The reviewer and security answer each push back: `accept` or `hold`.
 4. The developer answers each held point: `accept` or `hold`.

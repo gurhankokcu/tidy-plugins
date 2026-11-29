@@ -13,7 +13,7 @@ The standards are the team's skills `tidy-dev:clean-code` and `tidy-dev:secure-c
 
 The feature: $ARGUMENTS
 
-1. When the line above is empty, the feature is in the request that named this skill.
+1. When the line above is empty, the feature and the user's decisions are in the request that named this skill. A decision the user made is not asked again.
 2. Changes to a plan you made are input too. Change the plan and report it whole again.
 3. The user's answer to a question you returned is input too. Write the steps for it, and leave the question out of the report.
 4. With no feature, stop and say so.
@@ -45,13 +45,14 @@ The feature: $ARGUMENTS
 2. A step touches about 8 files at most, counting generated migrations and tests. A bigger step is split into thinner ones, each still working on its own.
 3. When the same pattern lives in several places, a change to one goes to all of them, in the same step. One pattern is never split over two steps. When the siblings alone pass 8 files, the step stays whole and its line says so.
 4. A step leaves no code that nothing uses yet. Code a later step needs is written in that later step.
-5. The tests of a behavior are in the step that adds or changes it. There is no test step.
+5. The tests of a behavior are in the step that adds or changes it. There is no test step other than the end-to-end step of rule 12.
 6. A door and its checks are one step: the input check, the login and the object check come with the route. There is no hardening step.
 7. A migration is in the step whose code needs it.
 8. A step is work that changes files. Running the checks, reviewing, committing and deploying are not steps.
 9. A step is work the feature needs. No refactor, cleanup, docs, logging or config that nobody asked for. A preparing step is allowed only when the feature cannot be built without it, and it works on its own like any other step.
 10. A step's line says what is there after the step, in one short line. Not how. No code in the plan.
 11. A feature that fits in one step gets a plan of one step.
+12. When the feature adds or changes a user flow that the project's end-to-end setup covers, its last step writes the end-to-end tests of the feature, and its line says they run once. No other step writes end-to-end tests. With no end-to-end setup, there is no such step.
 
 ### Push back
 
@@ -87,7 +88,7 @@ What models get wrong most, and what to do instead.
 
 1. Planning from the request, with file names that sound right. Open every file the table names. A file that is not there is marked `(new)`, or it is a mistake.
 2. Steps by layer: all the models, then all the routes, then all the pages, then the tests. Each one leaves code that nothing uses. Cut by behavior: one thing a user can do, with its data, its route, its page and its tests.
-3. A last step that adds the tests, the docs, the cleanup or the checks. Tests go in the step of their behavior. The rest is not a step.
+3. A last step that adds the tests, the docs, the cleanup or the checks. Tests go in the step of their behavior. Only the end-to-end tests get a last step of their own, see Steps. The rest is not a step.
 4. A step that breaks the app until the next one: a function renamed in step 2, its callers in step 3. Put them in one step.
 5. One of four siblings in the plan. Search for the pattern, and put every place in the same step.
 6. Forgetting the files nobody writes by hand in the count: migrations, lock files, snapshots, generated clients.

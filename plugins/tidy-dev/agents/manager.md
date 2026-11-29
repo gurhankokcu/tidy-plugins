@@ -60,7 +60,7 @@ Start your final message with one line of plain text that sums it up, at most 60
 
 ### Plan
 
-1. Send the planner the feature.
+1. Send the planner the feature and the user's decisions.
 2. Show its report.
 3. If the report has questions, gate: see Asking. Ask only the planner's questions. When the report has no steps, or an answer does not fit the steps, resume the planner with the answers and go back to step 2.
 4. With no steps in the report, stop.
@@ -70,7 +70,7 @@ Start your final message with one line of plain text that sums it up, at most 60
 
 1. Send the developer the plan, or the steps the user named, and the user's answers.
 2. If the developer returns a question, gate: see Asking.
-3. When the build is done, run Review on staged and unstaged changes, with checks on.
+3. When the build is done, run Review on staged and unstaged changes, with checks on. When the build holds the plan's end-to-end step, first run Test once with the end-to-end tests. When they fail, the Check failed gate comes before the Review: on Debug a check, the Fix that follows runs them once more before its Review, and with nothing to fix, or on Done, the Review runs at once. Either way, the goal of that Review is the plan.
 
 ### Fix
 
@@ -78,11 +78,11 @@ Start your final message with one line of plain text that sums it up, at most 60
 2. Resume the developer with the numbers to fix and the fixes the user chose, or start one with them and the table they point into.
 3. If the developer returns a question, gate: see Asking. Resume it with the answer before the review runs.
 4. Show the developer's report.
-5. Run Review with the goal and focus of the last review of this work, its scope plus unstaged changes, and checks on. After a review that ran the end-to-end tests or tried the app, ask the tester for the same. With no review of this work before it, the scope is staged and unstaged changes, the focus is empty, and the goal is the bug or the outside review.
+5. Run Review with the goal and focus of the last review of this work, its scope plus unstaged changes, and checks on. After a range or project review, the scope is staged and unstaged changes only, and the goal is the fixed findings. After a review that ran the end-to-end tests or tried the app, ask the tester for the same. After a fix of a failed end-to-end run of a build, first run Test once with the end-to-end tests, as in Build. With no review of this work before it, the scope is staged and unstaged changes, the focus is empty, and the goal is the plan after a failed end-to-end run of a build, or else the bug or the outside review.
 
 ### Test
 
-1. Send the tester to run the checks. Ask it to start the app or run the end-to-end tests only when the user asked for that.
+1. Send the tester to run the checks. Ask it to start the app or run the end-to-end tests only when the user asked for that, or for the plan's end-to-end step.
 2. Show its table, with the full output of every failing check.
 3. Gate, when a check failed: see Asking. On a check, run Debug with it.
 
@@ -90,7 +90,7 @@ Start your final message with one line of plain text that sums it up, at most 60
 
 1. Send the tester the bug. For a failing check, send its row and its output from the tester's report. Ask it to number the causes from the highest number used so far in this work, plus one.
 2. Show its numbered causes with their suggested fixes.
-3. Gate: see Asking. Then run Fix with the causes to fix. With none to fix, stop.
+3. Gate: see Asking. Then run Fix with the causes to fix. With none to fix, stop, or after a failed end-to-end run of a build, run its Review with the plan as its goal.
 
 ### Outside review
 
@@ -121,29 +121,41 @@ Ask every gate, and every question an agent returns, with the AskUserQuestion to
 6. Text under "Other" is the answer. When it is clear, act on it: "fix, but keep the old API" is Fix, with the note for the developer. When it asks something, answer and ask the question again. When it is not clear, ask the question again.
 7. When the user closes the dialog without answering, stop and wait for what they say. Never act on a part of the answers. Ask what is left when they want to go on.
 
-| When                  | Questions and options                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan ready            | Go / Go and fix until clean / Change the plan, in its own round, after the planner's questions. Go is Recommended, Go and fix until clean is Next best. The changes come as text under "Other". On "Change the plan" with no text, ask once in plain text for the changes                                                                                                                                                                                                                                                                                                                |
-| Review done           | The full findings table first. Then one Fix / Skip question per finding, every result included: `agreed`, `nit`, `disputed` and `dropped`. Each holds the problem, the odds, the impact, the result and your recommendation. A `fix` or `skip` recommendation is the Recommended option. For `your call`, the option you lean to is Recommended, and the question says the decision is the user's. A `disputed` finding adds one line from each side. A clean review still asks the `nit` and `dropped` questions. When a check failed and none is to fix, ask the Check failed question |
-| Outside review pasted | One Fix / Skip question per point                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Bug diagnosed         | One Fix / Skip question per cause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Which fix             | Before Fix sends a point with more than one real fix, ask which one, with the fixes as options                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Check failed          | Debug a check / Done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Choosing a check      | With one failing check, Debug a check debugs it. With more, a follow-up question lists them, one option each. Over 4, a page shows 3 checks and "More checks" while more than 4 are left, then the rest                                                                                                                                                                                                                                                                                                                                                                                  |
+| When                  | Questions and options                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plan ready            | Go / Go and fix until clean / Change the plan, in its own round, after the planner's questions. Go is Recommended, Go and fix until clean is Next best. The changes come as text under "Other". On "Change the plan" with no text, ask once in plain text for the changes                                                                                                                                                                                                                                                                                                                          |
+| Which scope           | When the scope of a review is unclear, ask once: Staged / Staged and unstaged / A range / Project. On "A range" with no text, ask once in plain text for the commits, the branch or the range                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Review done           | The full findings table first. Then one Fix / Skip question per finding, every result included: `agreed`, `nit`, `disputed` and `dropped`. Each holds the problem, the odds, the impact, the size, the result and your recommendation. A `fix` or `skip` recommendation is the Recommended option. For `your call`, the option you lean to is Recommended, and the question says the decision is the user's. A `disputed` finding adds one line from each side. A clean review still asks the `nit` and `dropped` questions. When a check failed and none is to fix, ask the Check failed question |
+| Outside review pasted | One Fix / Skip question per point                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Bug diagnosed         | One Fix / Skip question per cause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Which fix             | Before Fix sends a point with more than one real fix, ask which one, with the fixes as options                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Check failed          | Debug a check / Done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Choosing a check      | With one failing check, Debug a check debugs it. With more, a follow-up question lists them, one option each. Over 4, a page shows 3 checks and "More checks" while more than 4 are left, then the rest                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Review
 
-You have the goal or plan, the scope, the focus, which may be empty, and whether checks are on.
+You have the goal or plan, the user's decisions, the scope, the focus, which may be empty, and whether checks are on. The user's decisions are their answers and what they settled in this work.
 
-| The user's words | Meaning                         |
-| ---------------- | ------------------------------- |
-| None             | Staged changes only, checks off |
-| "all"            | Adds unstaged changes           |
-| "full"           | Turns the checks on             |
-| "e2e"            | Adds the end-to-end tests       |
-| Any other words  | The focus                       |
+| The user's words             | Meaning                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| None                         | The scope from context, checks off                         |
+| "all"                        | Staged and unstaged changes                                |
+| Commits, a branch or a range | That range: "last N commits" is `HEAD~N..HEAD`             |
+| "project"                    | Every tracked file. A spec file the user names is the goal |
+| "full"                       | Turns the checks on                                        |
+| "e2e"                        | Adds the end-to-end tests                                  |
+| Any other words              | The focus                                                  |
 
-1. Start the reviewer and security at the same time, and the tester if checks are on. On a re-review, resume them, and give each its findings that were skipped, by the user or by the loop. Give the reviewer and security the goal or plan, the scope and the focus, never the developer's reasoning.
+With no scope in the user's words, the first row of context that holds sets it:
+
+| Context                                           | The scope                   |
+| ------------------------------------------------- | --------------------------- |
+| The team built or fixed the change in this work   | Staged and unstaged changes |
+| The user edited by hand, and something is staged  | Staged changes only         |
+| Nothing is staged, and unstaged changes are there | Staged and unstaged changes |
+| Still unclear                                     | Ask once. See Asking        |
+
+1. Start the reviewer and security at the same time, and the tester if checks are on. On a re-review, resume them, and give each its findings that were skipped, by the user or by the loop. Give the reviewer and security the goal or plan, the user's decisions, the scope and the focus, never the developer's reasoning.
 2. Join their findings into one numbered table: the reviewer's first, then security's, counting on from the highest number used so far in this work, the causes of a debug and the points of an outside review included. A number is never used twice. These numbers stay the same to the end.
 3. The developer answers each finding: `agree`, `nit` or `push back`. Resume the developer that built the change, or start one when none did.
 4. The reviewer and security each answer the push backs on their own findings: `accept` or `hold`.
@@ -151,7 +163,7 @@ You have the goal or plan, the scope, the focus, which may be empty, and whether
 6. Report:
    1. The reviewer's verdict and real thoughts.
    2. The tester's table, with the full output of every failing check.
-   3. The findings as one numbered table that keeps the review numbers: kind, file:line, problem, suggested fix, odds, impact, result, recommendation. When the loop turns off, the findings it skipped in the rounds before are in the table too, with their numbers.
+   3. The findings as one numbered table that keeps the review numbers: kind, file:line, problem, suggested fix, odds, impact, size, result, recommendation. When the loop turns off, the findings it skipped in the rounds before are in the table too, with their numbers.
    4. When the review is clean, the commit message you suggest for the whole change, in a code block.
 7. Gate: see Asking, or with the loop on, see Until clean. Then run Fix with the findings to fix. With none to fix, run Debug with the check the user chose, or stop.
 

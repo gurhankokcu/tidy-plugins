@@ -10,9 +10,17 @@ Checking what a change brings in, in order:
 2. Set the manifest against the lock file. Each change in one has its twin in the other.
 3. Look up each new package with the package manager's own read command, like `npm view <name>`. It reads the registry and installs nothing.
 4. From the lookup, check four things: the package exists, it is the one the code means (the spelling, the owner, the repo it points to), it is maintained, and the version in the change is its latest.
-5. Read each lock file entry the change adds or edits: the host it resolves from, and its integrity hash.
-6. For each script that runs at install or build time, in the project's manifest or in CI, read what it runs.
-7. For each package the change removes, find what it guarded.
+5. When the change touches a manifest or a lock file, run the audit of its package manager, word for word from this list. Each reads the lock file, and runs no script or plugin of the repo:
+
+   | Package manager | Audit                                               |
+   | --------------- | --------------------------------------------------- |
+   | npm             | `npm audit --package-lock-only --ignore-scripts`    |
+   | Composer        | `composer audit --locked --no-plugins --no-scripts` |
+
+   Run it only when the manifest and the lock file on disk are the scope's text: `git diff --quiet -- <files>` for the staged scope, `git diff --quiet <b> -- <files>` for a range.
+6. Read each lock file entry the change adds or edits: the host it resolves from, and its integrity hash.
+7. For each script that runs at install or build time, in the project's manifest or in CI, read what it runs.
+8. For each package the change removes, find what it guarded.
 
 ## Where the line is
 
@@ -33,7 +41,7 @@ Checking what a change brings in, in order:
 15. A download piped into a shell, or run with no fixed version and no checksum: a row.
 16. Code copied into the repo that parses input or does crypto: a row, low in the table. It is a dependency that gets no updates.
 17. A removed package that was a guard, like security headers, CSRF protection, a rate limit or a sanitizer: a row, unless the change puts the guard back another way.
-18. Known holes in a version: you run no audit. That check is the tester's or the user's.
+18. Known holes in a version: a row for each hole the audit names. Its fix is the first version without the hole. A hole in a package the change did not touch says so in its problem. A package manager that is not in the list of the method, or a manifest or lock file on disk that is not the scope's text, gets the row of a lookup that could not be done.
 19. A dev dependency runs on the developer's machine and in CI, with their secrets. The same lines hold, lower in the table.
 20. A lookup that could not be done: a row that says so, and what to check by hand.
 

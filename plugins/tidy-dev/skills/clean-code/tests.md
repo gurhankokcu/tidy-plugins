@@ -21,7 +21,7 @@ Writing the tests of a step, in order:
 2. Gets none: a rename, a move, wiring, config, constants, text, generated code, a getter, the framework, a library.
 3. A private helper: test it through the public function that uses it. Do not export it for the test.
 4. How many: one per behavior and case. Stop when the next test could not fail for a new reason. Coverage is not the goal.
-5. The level: the lowest one that shows the behavior through a public surface. An end-to-end test only when the plan asks for one.
+5. The level: the lowest one that shows the behavior through a public surface. An end-to-end test only in the plan's end-to-end step: the last step of a feature that adds or changes a user flow the project's end-to-end setup covers.
 6. A fake: for the network, the clock, randomness and services you do not own. Your own modules stay real. For the database and the file system, do what the project's tests do.
 7. An assertion on a call: only when the call is the behavior, like a mail that is sent or a card that is charged. Otherwise assert the result.
 8. A snapshot: only if the project uses them, and only for small output that rarely changes. Never the only assertion on logic.
