@@ -4,7 +4,8 @@ import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -12,10 +13,13 @@ import { fileURLToPath } from "node:url";
 const SERVER = fileURLToPath(new URL("server.mjs", import.meta.url));
 const HOST = "127.0.0.1";
 const ROOT = mkdtempSync(join(tmpdir(), "tidy-office-"));
+const HOME = join(ROOT, "home");
+const DATABASE = join(HOME, ".local", "share", "opencode", "opencode.db");
 const TEAM = join(ROOT, "team");
 const PLAIN = join(ROOT, "plain");
 const PLUGINS = join(ROOT, "plugins");
 const DIR = join(PLUGINS, "data", "tidy-office");
+const PROJECTS = join(ROOT, "projects");
 const GUESTS = { title: "Guests", shirt: "#8a8f98" };
 const START = { time: 1, event: "SessionStart", cwd: "/work/project", agentType: "team:manager" };
 const STOP = { time: 2, event: "Stop", message: "Done." };
@@ -40,6 +44,51 @@ writeFileSync(
   JSON.stringify({ plugins: { "team@market": [{ installPath: TEAM }], "plain@market": [{ installPath: PLAIN }] } }),
 );
 writeFileSync(join(DIR, "main.jsonl"), `${JSON.stringify(START)}\n${JSON.stringify(STOP)}\n`);
+
+function writeLines(file, lines) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, lines.map((line) => (typeof line === "string" ? line : JSON.stringify(line))).join("\n") + "\n");
+}
+
+// Writes the journal of a session that starts one agent. A Claude Code session records its conversation file.
+function writeJournal(session, transcript, agentId) {
+  writeLines(join(DIR, `${session}.jsonl`), [
+    { time: 1, event: "SessionStart", transcript },
+    { time: 2, event: "SubagentStart", agentId, agentType: "team:tester" },
+  ]);
+}
+
+function prompt(text, marks = {}) {
+  return { type: "user", ...marks, message: { role: "user", content: text } };
+}
+
+function reply(...content) {
+  return { type: "assistant", message: { role: "assistant", content } };
+}
+
+function toolUse(id, name, input) {
+  return { type: "tool_use", id, name, input };
+}
+
+function result(id, content, is_error) {
+  return { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content, is_error }] } };
+}
+
+function call(tool, summary, input, result, error = false) {
+  return { type: "tool", tool, summary, input, result, error };
+}
+
+// Writes the messages of an opencode session to its database, each as [seq, type, data].
+function writeMessages(session, messages) {
+  mkdirSync(dirname(DATABASE), { recursive: true });
+  const database = new DatabaseSync(DATABASE);
+  database.exec(
+    "CREATE TABLE IF NOT EXISTS session_message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL)",
+  );
+  const insert = database.prepare("INSERT INTO session_message (id, session_id, type, seq, data) VALUES (?, ?, ?, ?, ?)");
+  for (const [seq, type, data] of messages) insert.run(`${session}-${seq}`, session, type, seq, JSON.stringify(data));
+  database.close();
+}
 
 async function freePort() {
   const probe = createServer().listen(0, HOST);
@@ -102,7 +151,8 @@ describe("server", () => {
   let server;
 
   before(async () => {
-    server = spawn(process.execPath, [SERVER, DIR, "--serve", String(PORT)], { stdio: "ignore" });
+    const env = { ...process.env, HOME, USERPROFILE: HOME };
+    server = spawn(process.execPath, [SERVER, DIR, "--serve", String(PORT)], { env, stdio: "ignore" });
     await started();
   });
 
@@ -134,6 +184,14 @@ describe("server", () => {
   test("refuses a session ID that is not a plain word", async () => {
     assert.equal((await request("/events?session=a.b")).status, 400);
     assert.equal((await request("/status.json?session=../main")).status, 400);
+    assert.equal((await request("/conversation.json?session=../main")).status, 400);
+  });
+
+  test("refuses an agent ID that is not a plain word", async () => {
+    for (const agent of ["", "a.b", "../a1", "a1/b"]) {
+      const { status } = await request(`/conversation.json?session=main&agent=${encodeURIComponent(agent)}`);
+      assert.equal(status, 400, agent);
+    }
   });
 
   test("refuses a path it does not know", async () => {
@@ -187,6 +245,233 @@ describe("server", () => {
     assert.equal((await request("/limits.json")).status, 404);
     writeFileSync(join(DIR, "limits.json"), JSON.stringify(LIMITS));
     assert.deepEqual(await json("/limits.json"), LIMITS);
+  });
+
+  test("reads the conversation of the main agent from its recorded file", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [
+      prompt("Run the tests", { origin: { kind: "human" } }),
+      reply({ type: "text", text: "Running them." }, toolUse("t1", "Bash", { command: "npm test", description: "Run the tests" })),
+      result("t1", [
+        { type: "text", text: "line one" },
+        { type: "text", text: "line two" },
+      ]),
+      reply({ type: "text", text: "Both pass." }),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [
+      { type: "you", text: "Run the tests" },
+      { type: "agent", text: "Running them." },
+      call("Bash", "Run the tests", "command: npm test\ndescription: Run the tests", "line one\nline two"),
+      { type: "agent", text: "Both pass." },
+    ]);
+  });
+
+  test("names who each line of a Claude Code conversation comes from", async () => {
+    const skill = "Base directory for this skill: /plugins/office/skills/open\n\n# Open";
+    const cases = [
+      [prompt("Plan a login page"), { type: "you", text: "Plan a login page" }],
+      [
+        prompt("<command-message>open</command-message>\n<command-name>/tidy-office:open</command-name>\n<command-args>7600</command-args>"),
+        { type: "command", text: "/tidy-office:open 7600" },
+      ],
+      [
+        prompt("<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>"),
+        { type: "command", text: "/clear" },
+      ],
+      [prompt([{ type: "text", text: skill }], { isMeta: true }), { type: "note", kind: "skill text", text: skill }],
+      [prompt("<bash-input>git status</bash-input>"), { type: "command", text: "! git status" }],
+      [
+        prompt("<bash-stdout>clean</bash-stdout><bash-stderr></bash-stderr>"),
+        { type: "note", kind: "command output", text: "<bash-stdout>clean</bash-stdout><bash-stderr></bash-stderr>" },
+      ],
+      [
+        prompt("<local-command-stdout>Set model</local-command-stdout>"),
+        { type: "note", kind: "command output", text: "<local-command-stdout>Set model</local-command-stdout>" },
+      ],
+      [
+        prompt("<system-reminder>Be brief</system-reminder>", { isMeta: true }),
+        { type: "note", kind: "reminder", text: "<system-reminder>Be brief</system-reminder>" },
+      ],
+      [
+        prompt("<local-command-caveat>Do not answer</local-command-caveat>", { isMeta: true }),
+        { type: "note", kind: "reminder", text: "<local-command-caveat>Do not answer</local-command-caveat>" },
+      ],
+      [
+        prompt("<task-notification><status>completed</status></task-notification>", { origin: { kind: "task-notification" } }),
+        { type: "note", kind: "task notification", text: "<task-notification><status>completed</status></task-notification>" },
+      ],
+      [
+        prompt("This session is continued", { isCompactSummary: true }),
+        { type: "note", kind: "summary of earlier messages", text: "This session is continued" },
+      ],
+      [prompt("Fix point 1", { isMeta: true, origin: { kind: "coordinator" } }), { type: "you", text: "Fix point 1" }],
+      [
+        prompt("<command-message>team:style</command-message>\n<command-name>team:style</command-name>", { isMeta: true }),
+        { type: "note", kind: "skill text", text: "<command-message>team:style</command-message>\n<command-name>team:style</command-name>" },
+      ],
+      [prompt("[Image: source: /tmp/a.png]", { isMeta: true }), { type: "note", kind: "injected text", text: "[Image: source: /tmp/a.png]" }],
+    ];
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), cases.map(([line]) => line));
+    assert.deepEqual(await json("/conversation.json?session=talk"), cases.map(([, block]) => block));
+  });
+
+  test("pairs each tool result with its call by ID, flags a failed one, and keeps a result with no call", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [
+      reply(
+        toolUse("t1", "Read", { file_path: "/work/app.js" }),
+        toolUse("t2", "Bash", { command: "npm test" }),
+        toolUse("t3", "Grep", { pattern: "TODO" }),
+      ),
+      result("t2", "1 failed", true),
+      result("t1", "const app = 1;"),
+      result("t9", "A lost result"),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [
+      call("Read", "Read app.js", "file_path: /work/app.js", "const app = 1;"),
+      call("Bash", "Bash", "command: npm test", "1 failed", true),
+      call("Grep", 'Grep "TODO"', "pattern: TODO", null),
+      call("", "", "", "A lost result"),
+    ]);
+  });
+
+  test("writes a tool's input as one line per key, with each text as it is", async () => {
+    const input = { command: "npm test\nnpm run lint", timeout: 60000, flags: ["--watch"], options: { bail: true } };
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [reply(toolUse("t1", "Bash", input))]);
+    const [block] = await json("/conversation.json?session=talk");
+    assert.equal(block.input, 'command: npm test\nnpm run lint\ntimeout: 60000\nflags: ["--watch"]\noptions: {"bail":true}');
+  });
+
+  test("reads the conversation of an agent from the subagents folder beside the session's file", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk", "subagents", "agent-a1.jsonl"), [
+      prompt("Check the login page"),
+      reply({ type: "text", text: "All checks pass." }),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk&agent=a1"), [
+      { type: "you", text: "Check the login page" },
+      { type: "agent", text: "All checks pass." },
+    ]);
+  });
+
+  test("keeps only the lines of the conversation", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [
+      { type: "summary", summary: "A summary" },
+      { type: "system", content: "A system note" },
+      { type: "attachment", attachment: { type: "file" } },
+      { type: "api-request-blob", message: { role: "user", content: [{ type: "text", text: "A request" }] } },
+      "not json",
+      prompt("Hello"),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [{ type: "you", text: "Hello" }]);
+  });
+
+  test("leaves thinking out", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [
+      reply(
+        { type: "thinking", thinking: "A plan", signature: "test-signature" },
+        { type: "redacted_thinking", data: "test-data" },
+        { type: "text", text: "Done." },
+      ),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [{ type: "agent", text: "Done." }]);
+  });
+
+  test("cuts each block at 2,000 characters with a cut mark and keeps its line breaks", async () => {
+    const lines = "line\n".repeat(400);
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [
+      prompt("p".repeat(2000)),
+      reply({ type: "text", text: `${lines}x` }, toolUse("t1", "Write", { content: "c".repeat(3000) })),
+      result("t1", "r".repeat(5000)),
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [
+      { type: "you", text: "p".repeat(2000) },
+      { type: "agent", text: `${lines}\n[cut at 2000 characters]` },
+      call(
+        "Write",
+        "Write ",
+        `content: ${"c".repeat(1991)}\n[cut at 2000 characters]`,
+        `${"r".repeat(2000)}\n[cut at 2000 characters]`,
+      ),
+    ]);
+  });
+
+  test("answers 500 to a line it cannot read, and keeps running", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [reply(toolUse("t1", "Read", { file_path: 5 }))]);
+    assert.equal((await request("/conversation.json?session=talk")).status, 500);
+    assert.equal((await request("/health")).status, 200);
+  });
+
+  test("refuses an agent that the session did not start", async () => {
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeJournal("other", join(PROJECTS, "other.jsonl"), "b1");
+    writeLines(join(PROJECTS, "talk", "subagents", "agent-b1.jsonl"), [prompt("Hello")]);
+    assert.equal((await request("/conversation.json?session=talk&agent=b1")).status, 404);
+  });
+
+  test("refuses a recorded file that is not named after the session", async () => {
+    writeJournal("moved", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [prompt("Hello")]);
+    assert.equal((await request("/conversation.json?session=moved")).status, 404);
+  });
+
+  test("reads the conversation of an opencode main agent from the database, in order and without reasoning", async () => {
+    const read = { status: "completed", input: { path: "/work/app.js" }, content: [{ type: "text", text: "r".repeat(2500) }] };
+    const shell = { status: "error", input: { command: "npm test" }, content: [{ type: "text", text: "1 failed" }] };
+    const grep = { status: "running", input: { pattern: "TODO" } };
+    writeJournal("ses_root", undefined, "ses_child");
+    writeMessages("ses_root", [
+      [4, "idle", { outcome: "succeeded" }],
+      [
+        3,
+        "assistant",
+        {
+          content: [
+            { type: "reasoning", text: "A plan" },
+            { type: "text", text: "Reading it." },
+            { type: "tool", name: "read", state: read },
+            { type: "tool", name: "shell", state: shell },
+            { type: "tool", name: "grep", state: grep },
+          ],
+        },
+      ],
+      [2, "synthetic", { text: "<system-reminder>The user opened app.js</system-reminder>" }],
+      [1, "user", { text: "Plan a login page" }],
+    ]);
+    writeMessages("ses_other", [[1, "user", { text: "Another session" }]]);
+    assert.deepEqual(await json("/conversation.json?session=ses_root"), [
+      { type: "you", text: "Plan a login page" },
+      { type: "note", kind: "reminder", text: "<system-reminder>The user opened app.js</system-reminder>" },
+      { type: "agent", text: "Reading it." },
+      call("read", "read app.js", "path: /work/app.js", `${"r".repeat(2000)}\n[cut at 2000 characters]`),
+      call("shell", "shell", "command: npm test", "1 failed", true),
+      call("grep", 'grep "TODO"', "pattern: TODO", null),
+    ]);
+  });
+
+  test("reads the conversation of an opencode agent from its child session", async () => {
+    writeJournal("ses_parent", undefined, "ses_helper");
+    writeMessages("ses_helper", [
+      [1, "user", { text: "Check the login page" }],
+      [2, "assistant", { content: [{ type: "text", text: "All checks pass." }] }],
+    ]);
+    assert.deepEqual(await json("/conversation.json?session=ses_parent&agent=ses_helper"), [
+      { type: "you", text: "Check the login page" },
+      { type: "agent", text: "All checks pass." },
+    ]);
+  });
+
+  test("refuses an opencode agent that the session did not start", async () => {
+    writeJournal("ses_first", undefined, "ses_one");
+    writeJournal("ses_second", undefined, "ses_two");
+    writeMessages("ses_two", [[1, "user", { text: "Hello" }]]);
+    assert.equal((await request("/conversation.json?session=ses_first&agent=ses_two")).status, 404);
   });
 
   test("does not reuse a server of another data folder, and names another port in the tool's command", () => {

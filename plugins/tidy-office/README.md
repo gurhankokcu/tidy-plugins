@@ -6,7 +6,7 @@ It works for any team of agents, with no setup.
 
 ## Install
 
-It needs Node.js. Tested in Claude Code 2.1.332 and opencode 2.3.1.
+It needs Node.js 24 or later, for both tools. Tested in Claude Code 2.1.332 and opencode 2.3.1.
 
 ### Claude Code
 
@@ -49,6 +49,8 @@ The office comes from the main agent's name:
 | Claude Code side | `skills/open/SKILL.md`, `hooks/hooks.json`, `hooks/record.mjs` | The `/tidy-office:open` skill, and seven hooks that feed the recorder                        |
 | opencode side    | `index.js`, `package.json`                                     | The `/tidy-office/open` command, and the session events and tool hook that feed the recorder |
 | App              | `app/server.mjs`, `app/index.html`                             | Serves the page and streams the events to it                                                 |
+| Conversation     | `app/conversation.mjs`                                         | Reads an agent's conversation for the page                                                   |
+| Activity         | `app/activity.mjs`                                             | Sums up what a tool call does, for the bubble and the conversation                           |
 | Files            | `app/files.mjs`                                                | Reads the installed Claude Code plugins and their agent files                                |
 | Status line      | `statusline.mjs`                                               | The status line. Copied to the data folder when a session starts                             |
 
@@ -60,6 +62,7 @@ One line per event goes to a file on your machine. Nothing leaves it.
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Events                    | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `SubagentStart`, `SubagentStop`, `Stop`, `SessionEnd`                  |
 | The session's folder      | The full path, on session start                                                                                          |
+| The conversation file     | In Claude Code, the full path of the main agent's conversation file, on session start                                    |
 | Each agent                | Its ID, type, model and effort                                                                                           |
 | Each tool call            | The tool name and a summary of up to 80 characters: a file name, a search pattern, or a shell command's description      |
 | Each agent's last message | The first 280 characters                                                                                                 |
@@ -129,6 +132,29 @@ An agent takes `title`, `item`, `screen` and `shirt`, a color like `#4f8fe8`. Th
 
 A desk with no `item` is empty, and so is one with a value the office does not know.
 
+### The conversation
+
+Click an agent at its desk, the main agent or a subagent, working or stopped. An outline shows around the person under the pointer or in focus. A modal opens over the office with the agent's conversation. Close it with ×, Esc, or a click on the backdrop.
+
+| Point      | Detail                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header     | The agent's name and type                                                                                                                                                 |
+| Shows      | One message per turn: "You" with a bar in the name plate color, and the agent under its name with a bar in its shirt color. Thinking is left out                          |
+| You        | What you typed, and a slash command as `/name args` or shell mode as `! command`. For a subagent, its prompt and each message from the agent that runs it                 |
+| Agent      | The agent's text and its tool calls                                                                                                                                       |
+| Tool calls | One line with the tool and what it does, like `Bash · Run the tests`, and a red ✕ when it failed. Click it for the input, one `key: value` line per field, and the result |
+| Notes      | Text a tool adds on its own, folded to one line that names it: skill text, reminder, task notification, command output, summary of earlier messages, or injected text     |
+| Length     | The full history, first message to last. Each block is cut at 2,000 characters, with a mark                                                                               |
+| Loads      | Once per click. Click the agent again to see newer messages                                                                                                               |
+| Text       | Shown as plain text, never as HTML                                                                                                                                        |
+| Access     | Like the other requests: `127.0.0.1` only, with the `Host` check. A conversation can hold secrets that an agent read                                                      |
+
+| Point    | Claude Code                                                      | opencode                                                                            |
+| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Source   | Its own files, read on each click                                | Its database, `~/.local/share/opencode/opencode.db`, opened read-only on each click |
+| Main     | The recorded file                                                | The messages of the session                                                         |
+| Subagent | `<session>/subagents/agent-<id>.jsonl`, beside the recorded file | The messages of the subagent's child session                                        |
+
 ### The limits bar
 
 In Claude Code, the header can show your 5h and 7d usage limits. A plugin cannot read them; only a status line can. The bar stays hidden until a status line writes the data. In opencode it stays hidden.
@@ -168,3 +194,7 @@ It also writes `limits.json` for the bar, and `<session>.status.json`, which giv
 | A run with `claude -p`    | Claude Code | It exits before the hook of its last `Stop` is done, so that `Stop` is not recorded                                                      |
 | The limits bar            | Claude Code | It only changes while a session runs its status line                                                                                     |
 | The data folder path      | Claude Code | Another plugins root (`CLAUDE_CODE_PLUGIN_CACHE_DIR`) moves it, and the status line command must follow                                  |
+| A `+N` agent              | Both        | It sits in the badge, not at a seat, so it cannot be clicked                                                                             |
+| The conversation's lag    | Claude Code | Claude Code writes its file a little after the live conversation, so the newest messages can be missing                                  |
+| The conversation's format | Claude Code | The file format is internal to Claude Code and can change. The modal then shows less, or nothing                                         |
+| The conversation's format | opencode    | The database schema is internal to opencode and can change. The modal then shows less, or nothing                                        |

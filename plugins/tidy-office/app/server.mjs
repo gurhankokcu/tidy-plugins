@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { agentFiles, cut, entries, load, plugins, SETTING_MAX, WORD } from "./files.mjs";
+import { conversation } from "./conversation.mjs";
+import { agentFiles, cut, entries, load, parse, plugins, SETTING_MAX, WORD } from "./files.mjs";
 
 const HOST = "127.0.0.1";
 const DEFAULT_PORT = 7542;
@@ -95,14 +96,6 @@ async function launch(session) {
 function send(response, status, type, body) {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
   response.end(body);
-}
-
-function parse(line) {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return null;
-  }
 }
 
 function matching(pattern, text, fallback) {
@@ -278,6 +271,21 @@ function serve() {
       const session = url.searchParams.get("session") ?? "";
       if (!SESSION.test(session)) return send(response, 400, "text/plain", "Bad session");
       return sendFile(response, `${session}.status.json`);
+    }
+    if (url.pathname === "/conversation.json") {
+      const session = url.searchParams.get("session") ?? "";
+      const agent = url.searchParams.get("agent");
+      if (!SESSION.test(session)) return send(response, 400, "text/plain", "Bad session");
+      if (agent !== null && !SESSION.test(agent)) return send(response, 400, "text/plain", "Bad agent");
+      let blocks;
+      // A line in a shape the reader does not expect must not stop the server.
+      try {
+        blocks = conversation(DIR, session, agent);
+      } catch {
+        return send(response, 500, "text/plain", "Could not read the conversation");
+      }
+      if (!blocks) return send(response, 404, "text/plain", "Not found");
+      return send(response, 200, "application/json; charset=utf-8", JSON.stringify(blocks));
     }
     if (url.pathname === "/events") {
       const session = url.searchParams.get("session") ?? "";

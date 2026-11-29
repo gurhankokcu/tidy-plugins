@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { claudeCodeActivity } from "../app/activity.mjs";
 import { agentFiles, cut, plugins, SETTING_MAX } from "../app/files.mjs";
 import { record } from "./journal.mjs";
 
@@ -20,24 +21,6 @@ function publish() {
     renameSync(temp, file);
   } catch {
     rmSync(temp, { force: true });
-  }
-}
-
-function describe(tool, input = {}) {
-  switch (tool) {
-    case "Read":
-    case "Edit":
-    case "Write":
-      return `${tool} ${basename(input.file_path ?? "")}`;
-    case "Bash":
-      return input.description ?? tool;
-    case "Grep":
-    case "Glob":
-      return `${tool} "${input.pattern ?? ""}"`;
-    case "Agent":
-      return `${tool} ${input.subagent_type ?? ""}`;
-    default:
-      return tool;
   }
 }
 
@@ -61,6 +44,7 @@ const {
   session_id,
   hook_event_name,
   cwd,
+  transcript_path,
   model,
   agent_id,
   agent_type,
@@ -72,6 +56,12 @@ const {
 const started = hook_event_name === "SessionStart";
 const hidden = Boolean(agent_id) && !agent_type;
 const folder = typeof cwd === "string" ? cwd : undefined;
+const transcript =
+  typeof transcript_path === "string" &&
+  isAbsolute(transcript_path) &&
+  basename(transcript_path) === `${session_id}.jsonl`
+    ? transcript_path
+    : undefined;
 
 if (DIR && started) publish();
 
@@ -81,13 +71,14 @@ if (DIR && !hidden) {
   record(DIR, session_id, {
     event: hook_event_name,
     cwd: started ? folder : undefined,
+    transcript: started ? transcript : undefined,
     agentId: agent_id,
     agentType: agent_type,
     model: cut(model, SETTING_MAX) ?? defined.model,
     effort: defined.effort,
     agents: started ? Object.fromEntries(agents) : undefined,
     tool: tool_name,
-    activity: hook_event_name === "PreToolUse" ? describe(tool_name, tool_input) : undefined,
+    activity: hook_event_name === "PreToolUse" ? claudeCodeActivity(tool_name, tool_input) : undefined,
     message: last_assistant_message,
   });
 }

@@ -89,6 +89,23 @@ describe("Claude Code hook", () => {
     ]);
   });
 
+  test("records the conversation file on session start when it is absolute and named after the session", () => {
+    const transcript = join(HOME, ".claude", "projects", "work", "talk.jsonl");
+    record("talk", "SessionStart", { transcript_path: transcript });
+    record("talk", "SessionStart", { transcript_path: "projects/work/talk.jsonl" });
+    record("talk", "SessionStart", { transcript_path: join(HOME, ".claude", "projects", "work", "other.jsonl") });
+    record("talk", "Stop", { transcript_path: transcript });
+    assert.deepEqual(
+      lines("talk").map(({ event, transcript }) => ({ event, transcript })),
+      [
+        { event: "SessionStart", transcript },
+        { event: "SessionStart", transcript: undefined },
+        { event: "SessionStart", transcript: undefined },
+        { event: "Stop", transcript: undefined },
+      ],
+    );
+  });
+
   test("leaves the text of a prompt out", () => {
     record("prompt", "UserPromptSubmit", { prompt: "plan a login page" });
     assert.doesNotMatch(readFileSync(file("prompt"), "utf8"), /login/);

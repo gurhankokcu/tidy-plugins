@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { opencodeActivity } from "./app/activity.mjs";
 import { record } from "./hooks/journal.mjs";
 
 const DIR = join(homedir(), ".local", "share", "tidy-office");
@@ -36,22 +37,6 @@ function agentType(agent) {
 
 function sameModel(one, other) {
   return one?.id === other?.id && one?.variant === other?.variant;
-}
-
-function describe(tool, input = {}) {
-  switch (tool) {
-    case "read":
-    case "edit":
-    case "write":
-      return `${tool} ${basename(input.path ?? "")}`;
-    case "grep":
-    case "glob":
-      return `${tool} "${input.pattern ?? ""}"`;
-    case "subagent":
-      return `${tool} ${input.agent ?? ""}`;
-    default:
-      return tool;
-  }
 }
 
 function write(id, event, detail) {
@@ -159,7 +144,7 @@ export default {
   id: "tidy-office",
   async setup(ctx) {
     await ctx.tool.hook("execute.before", ({ sessionID, tool, input }) => {
-      write(sessionID, "PreToolUse", { tool, activity: describe(tool, input) });
+      write(sessionID, "PreToolUse", { tool, activity: opencodeActivity(tool, input) });
     });
     await ctx.command.transform((commands) => {
       commands.add({

@@ -22,6 +22,14 @@ export function load(file) {
   }
 }
 
+export function parse(line) {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
+
 export function cut(text, max) {
   if (typeof text !== "string") return undefined;
   const chars = Array.from(text.replace(/\s+/g, " ").trim());
