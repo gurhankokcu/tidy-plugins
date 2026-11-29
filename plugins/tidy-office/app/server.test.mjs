@@ -401,6 +401,37 @@ describe("server", () => {
     assert.deepEqual(await json("/conversation.json?session=talk"), cases.map(([, block]) => block));
   });
 
+  test("shows each paste in a Claude Code prompt as its plain text, in place", async () => {
+    const cases = [
+      [
+        prompt('Fix this:\n<pasted_content id="1">TypeError: x is undefined</pasted_content id="1">\nThanks'),
+        "Fix this:\nTypeError: x is undefined\nThanks",
+      ],
+      [
+        prompt('<pasted_content id="1">first</pasted_content id="1"> and <pasted_content id="2">second</pasted_content id="2">'),
+        "first and second",
+      ],
+      [prompt('<pasted_content id="1">a</pasted_content id="2">b</pasted_content id="1">'), 'a</pasted_content id="2">b'],
+      [prompt('Look <pasted_content id="1">open'), 'Look <pasted_content id="1">open'],
+      [prompt('<pasted_content id="1">text</pasted_content id="2">'), '<pasted_content id="1">text</pasted_content id="2">'],
+      [prompt("<div>Hello</div>"), "<div>Hello</div>"],
+      [prompt(`<pasted_content id="1">${"p".repeat(2000)}</pasted_content id="1">`), "p".repeat(2000)],
+      [prompt('Fix <pasted_content id="1">this</pasted_content id="1">', { isMeta: true, origin: { kind: "coordinator" } }), "Fix this"],
+    ];
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), cases.map(([line]) => line));
+    assert.deepEqual(await json("/conversation.json?session=talk"), cases.map(([, text]) => ({ type: "you", text })));
+  });
+
+  test("leaves a large prompt of start tags with no end tags as it is, in time that grows with its length", { timeout: 5000 }, async () => {
+    const text = Array.from({ length: 100_000 }, (_, n) => `<pasted_content id="a${n}">`).join("");
+    writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
+    writeLines(join(PROJECTS, "talk.jsonl"), [prompt(text)]);
+    assert.deepEqual(await json("/conversation.json?session=talk"), [
+      { type: "you", text: `${text.slice(0, 2000)}\n[cut at 2000 characters]` },
+    ]);
+  });
+
   test("pairs each tool result with its call by ID, flags a failed one, and keeps a result with no call", async () => {
     writeJournal("talk", join(PROJECTS, "talk.jsonl"), "a1");
     writeLines(join(PROJECTS, "talk.jsonl"), [

@@ -36,10 +36,10 @@ It starts the server, or reuses it, and opens the page for this session. A serve
 
 The office comes from the main agent's name:
 
-| Main agent         | Claude Code                       | opencode                     | Office                                                        |
-| ------------------ | --------------------------------- | ---------------------------- | ------------------------------------------------------------- |
-| An agent of a team | `claude --agent tidy-dev:manager` | The `tidy-dev/manager` agent | The `tidy-dev` office, with a desk for each agent of the team |
-| Any other agent    | Plain `claude`                    | The `build` agent            | A default office with an "Agent" desk and a "Guests" desk     |
+| Main agent         | Claude Code                       | opencode                     | Office                                                                            |
+| ------------------ | --------------------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
+| An agent of a team | `claude --agent tidy-dev:manager` | The `tidy-dev/manager` agent | The `tidy-dev` office, with a desk for each agent of the team                     |
+| Any other agent    | Plain `claude`                    | The `build` agent            | A default office with an "Agent" desk, and a "Guests" desk once a subagent starts |
 
 ## How it works
 
@@ -94,18 +94,18 @@ Session files older than a day, `<session>.jsonl` and `<session>.status.json`, a
 
 ### Desks
 
-| Rule               | Behavior                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| Layout             | The main agent's desk on top, the rest below                                       |
-| Desks              | One per agent of the team: the name as the title, the agent's `color` as the shirt |
-| Guests             | Agents from outside the team sit at the guest desk, labelled with their type       |
-| Same agent at once | The desk grows to 3 seats. More show as a `+N` badge                               |
-| Full desk          | With 3 seats taken, a new agent takes the seat of the first stopped one            |
-| Name plate         | The seat name, and under it the model and effort                                   |
-| Bubble             | What the agent is doing while it works. Its last message when it stops             |
-| Stopped agent      | Stays in its seat, dimmed, with a dark screen and a faded bubble                   |
-| Resumed agent      | Works again in its seat. If a full desk gave the seat away, it sits again          |
-| Session end        | Every agent stops in its seat, the main agent too                                  |
+| Rule               | Behavior                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Layout             | The main agent's desk on top, the rest below                                                                         |
+| Desks              | One per agent of the team: the name as the title, the agent's `color` as the shirt                                   |
+| Guests             | Agents from outside the team sit at the guest desk, labelled with their type. The desk shows once the first one sits |
+| Same agent at once | The desk grows to 3 seats. More show as a `+N` badge                                                                 |
+| Full desk          | With 3 seats taken, a new agent takes the seat of the first stopped one                                              |
+| Name plate         | The seat name, and under it the model and effort                                                                     |
+| Bubble             | What the agent is doing while it works. Its last message when it stops                                               |
+| Stopped agent      | Stays in its seat, dimmed, with a dark screen and a faded bubble                                                     |
+| Resumed agent      | Works again in its seat. If a full desk gave the seat away, it sits again                                            |
+| Session end        | Every agent stops in its seat, the main agent too                                                                    |
 
 | Point         | Claude Code                                     | opencode                                                                |
 | ------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
@@ -139,18 +139,18 @@ A desk with no `item` is empty, and so is one with a value the office does not k
 
 Click an agent at its desk, the main agent or a subagent, working or stopped. An outline shows around the person under the pointer or in focus. A modal opens over the office with the agent's conversation. Close it with ×, Esc, or a click on the backdrop.
 
-| Point      | Detail                                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header     | The agent's name and type                                                                                                                                                 |
-| Shows      | One message per turn: "You" with a bar in the name plate color, and the agent under its name with a bar in its shirt color. Thinking is left out                          |
-| You        | What you typed, and a slash command as `/name args` or shell mode as `! command`. For a subagent, its prompt and each message from the agent that runs it                 |
-| Agent      | The agent's text and its tool calls                                                                                                                                       |
-| Tool calls | One line with the tool and what it does, like `Bash · Run the tests`, and a red ✕ when it failed. Click it for the input, one `key: value` line per field, and the result |
-| Notes      | Text a tool adds on its own, folded to one line that names it: skill text, reminder, task notification, command output, summary of earlier messages, or injected text     |
-| Length     | The full history, first message to last. Each block is cut at 2,000 characters, with a mark                                                                               |
-| Loads      | Once per click. Click the agent again to see newer messages                                                                                                               |
-| Text       | Shown as plain text, never as HTML                                                                                                                                        |
-| Access     | Like the other requests: `127.0.0.1` only, with the `Host` check. A conversation can hold secrets that an agent read                                                      |
+| Point      | Detail                                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header     | The agent's name and type                                                                                                                                                                    |
+| Shows      | One message per turn: "You" with a bar in the name plate color, and the agent under its name with a bar in its shirt color. Thinking is left out                                             |
+| You        | What you typed, with each paste as its plain text, and a slash command as `/name args` or shell mode as `! command`. For a subagent, its prompt and each message from the agent that runs it |
+| Agent      | The agent's text and its tool calls                                                                                                                                                          |
+| Tool calls | One line with the tool and what it does, like `Bash · Run the tests`, and a red ✕ when it failed. Click it for the input, one `key: value` line per field, and the result                    |
+| Notes      | Text a tool adds on its own, folded to one line that names it: skill text, reminder, task notification, command output, summary of earlier messages, or injected text                        |
+| Length     | The full history, first message to last. Each block is cut at 2,000 characters, with a mark                                                                                                  |
+| Loads      | Once per click. Click the agent again to see newer messages                                                                                                                                  |
+| Text       | Shown as plain text, never as HTML                                                                                                                                                           |
+| Access     | Like the other requests: `127.0.0.1` only, with the `Host` check. A conversation can hold secrets that an agent read                                                                         |
 
 | Point    | Claude Code                                                      | opencode                                                                            |
 | -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |

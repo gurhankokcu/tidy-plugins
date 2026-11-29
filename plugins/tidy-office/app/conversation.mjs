@@ -21,6 +21,8 @@ const COMMAND = /^<command-(name|message)>/;
 const COMMAND_NAME = /<command-name>([\s\S]*?)<\/command-name>/;
 const COMMAND_ARGS = /<command-args>([\s\S]*?)<\/command-args>/;
 const SHELL = /^<bash-input>([\s\S]*?)<\/bash-input>/;
+const PASTE_START = /<pasted_content id="([^"]+)">/g;
+const PASTE_END = /<\/pasted_content id="([^"]+)">/g;
 
 function readLines(file) {
   try {
@@ -94,10 +96,32 @@ function claudeCodeNoteKind(line, text) {
   return noteKind(text);
 }
 
+// A paste ends at the first end tag with its own ID after its start tag. A start tag inside a paste is part of its text.
+// Each ID keeps a pointer that only moves forward over its end tags, so the time grows with the length of the text.
+function unwrapPastes(text) {
+  const ends = Map.groupBy(text.matchAll(PASTE_END), (end) => end[1]);
+  const next = new Map();
+  let result = "";
+  let rest = 0;
+  for (const start of text.matchAll(PASTE_START)) {
+    if (start.index < rest) continue;
+    const content = start.index + start[0].length;
+    const list = ends.get(start[1]) ?? [];
+    let index = next.get(start[1]) ?? 0;
+    while (index < list.length && list[index].index < content) index++;
+    next.set(start[1], index);
+    const end = list[index];
+    if (!end) continue;
+    result += text.slice(rest, start.index) + text.slice(content, end.index);
+    rest = end.index + end[0].length;
+  }
+  return result + text.slice(rest);
+}
+
 function claudeCodeText(line, text) {
   const kind = claudeCodeNoteKind(line, text);
   if (kind) return note(kind, text);
-  if (line.origin?.kind === "coordinator") return block("you", text);
+  if (line.origin?.kind === "coordinator") return block("you", unwrapPastes(text));
   const start = text.trimStart();
   if (COMMAND.test(start)) {
     if (line.isMeta) return note("skill text", text);
@@ -105,7 +129,7 @@ function claudeCodeText(line, text) {
   }
   const shell = start.match(SHELL)?.[1];
   if (shell !== undefined) return block("command", `! ${shell}`);
-  return line.isMeta ? note("injected text", text) : block("you", text);
+  return line.isMeta ? note("injected text", text) : block("you", unwrapPastes(text));
 }
 
 function claudeCodeUserBlocks(line, item, calls) {

@@ -44,6 +44,17 @@
         border-bottom: 4px solid var(--ink);
       }
 
+      #home {
+        justify-self: start;
+      }
+
+      #title {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+
       h1 {
         margin: 0;
         font-size: 18px;
@@ -54,8 +65,13 @@
       #session {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         gap: 8px 24px;
         color: var(--muted);
+      }
+
+      #session > :empty {
+        display: none;
       }
 
       #limits {
@@ -192,6 +208,7 @@
         position: relative;
       }
 
+      #logo,
       .frame canvas,
       .decor canvas {
         display: block;
@@ -457,12 +474,14 @@
   </head>
   <body>
     <header>
-      <div id="session">
-        <span id="folder"></span>
-        <span id="summary"></span>
-        <span id="connection"></span>
+      <a id="home" href="/" aria-label="Tidy Office"><canvas id="logo"></canvas></a>
+      <div id="title">
+        <h1 id="heading">Agent office</h1>
+        <div id="session">
+          <span id="summary"></span>
+          <span id="connection"></span>
+        </div>
       </div>
-      <h1 id="heading">Agent office</h1>
       <div id="limits"></div>
     </header>
     <main>
@@ -1028,11 +1047,103 @@
         "........hhhh",
       ]);
       const HAND = ["ssss", "SssS"];
+      // A desk's monitor starts at y 5 and its table at y 16. The logo starts at the monitor's top.
+      const LOGO_TOP = 5;
+      const LOGO_CAPS = {
+        C: [".xxxx", "x....", "x....", "x....", ".xxxx"],
+        E: ["xxxxx", "x....", "xxxx.", "x....", "xxxxx"],
+        F: ["xxxxx", "x....", "xxxx.", "x....", "x...."],
+        I: ["xxxxx", "..x..", "..x..", "..x..", "xxxxx"],
+        O: [".xxx.", "x...x", "x...x", "x...x", ".xxx."],
+      };
+      const LOGO_BOLD = {
+        D: [
+          "xxxxxxx..",
+          "xxxxxxxx.",
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxxxxxxx.",
+          "xxxxxxx..",
+        ],
+        I: [
+          "xxxxxxx",
+          "xxxxxxx",
+          "..xxx..",
+          "..xxx..",
+          "..xxx..",
+          "..xxx..",
+          "..xxx..",
+          "..xxx..",
+          "xxxxxxx",
+          "xxxxxxx",
+        ],
+        T: [
+          "xxxxxxxxx",
+          "xxxxxxxxx",
+          "xxxxxxxxx",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+        ],
+        Y: [
+          "xxx...xxx",
+          "xxx...xxx",
+          "xxx...xxx",
+          ".xxx.xxx.",
+          "..xxxxx..",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+          "...xxx...",
+        ],
+      };
+      // A small desk in the office's wood: a top, an edge, a front with a drawer and grain, two legs and a shadow.
+      const LOGO_DESK = [
+        "oooooooooooooooooooooooooo",
+        "owwwwwwwwwwwwwwwwwwwwwwwwo",
+        "oeeeeeeeeeeeeeeeeeeeeeeeeo",
+        "offffffffffffffffffffffffo",
+        "offooooooooooffffffffffffo",
+        "offoLLLHHLLLoffffffffffffo",
+        "offorrrrrrrrofffrrrrrrfffo",
+        "offooooooooooffffffffffffo",
+        "offffrrrrrrffffffffffffffo",
+        "oooooooooooooooooooooooooo",
+        "..ogo................ogo..",
+        "..ogo................ogo..",
+        ".hooohhhhhhhhhhhhhhhhoooh.",
+      ];
+      const LOGO_DESK_COLORS = {
+        o: WOOD.outline,
+        w: WOOD.top,
+        e: WOOD.edge,
+        f: WOOD.front,
+        r: WOOD.grain,
+        g: WOOD.leg,
+        L: WOOD.drawer[2],
+        H: WOOD.handle,
+        h: SHADOW,
+      };
+      const LOGO_CUP = ITEMS.coffee.rows.map((row) => row.slice(0, 9));
+      const LOGO_OUTLINE = { k: "#1a1c2c" };
+      const LOGO_DEPTH = { z: WOOD.outline };
+      const LOGO_FACE = { l: "#fff6e5", m: "#fbe9cf", d: WOOD.top };
+      const LOGO_OFFICE = { x: WOOD.top };
+      const LOGO_LAYERS = logoLayers();
 
       const session = new URLSearchParams(location.search).get("session") ?? "";
+      const logo = document.getElementById("logo");
       const officeView = document.getElementById("office");
       const heading = document.getElementById("heading");
-      const folder = document.getElementById("folder");
       const summary = document.getElementById("summary");
       const connection = document.getElementById("connection");
       const limitsView = document.getElementById("limits");
@@ -1048,7 +1159,6 @@
       let desks;
       let agents;
       let definitions;
-      let sessionCwd = null;
       let sessionModel = null;
       let sessionEffort = null;
       let limits = null;
@@ -1128,10 +1238,20 @@
         return { agent, type, title: config.title, item: config.item, screen: config.screen, shirt: config.shirt, guest, top: false, seats: [] };
       }
 
+      // The guest desk joins the office with its first guest.
+      function guestDesk() {
+        let desk = desks.find((each) => each.guest);
+        if (!desk) {
+          desk = makeDesk(null, office.guests, true);
+          desks.push(desk);
+        }
+        return desk;
+      }
+
       function deskFor(agent) {
         if (agent.id === "main") return desks[0];
         const name = agentName(agent.type);
-        return desks.find((desk) => name && desk.agent === name) ?? desks.at(-1);
+        return desks.find((desk) => name && desk.agent === name) ?? guestDesk();
       }
 
       function sit(agent) {
@@ -1163,7 +1283,7 @@
         const own = Object.entries(office.agents).map(([name, config]) => makeDesk(name, config, false));
         const index = own.findIndex((desk) => desk.agent === agentName(main.type));
         const top = { ...(index === -1 ? makeDesk(null, MAIN, false) : own.splice(index, 1)[0]), top: true };
-        desks = [top, ...own, makeDesk(null, office.guests, true)];
+        desks = [top, ...own];
         for (const agent of seated) {
           agent.desk = deskFor(agent);
           agent.desk.seats.push(agent.id);
@@ -1568,6 +1688,96 @@
         for (const draw of views) draw();
       }
 
+      // A grid is a list of rows of equal length, with "." for an empty cell.
+      function gridWidth(rows) {
+        return Math.max(0, ...rows.map((row) => row.length));
+      }
+
+      function word(text, font, gap) {
+        const glyphs = [...text].map((char) => font[char]);
+        return glyphs[0].map((_, y) => glyphs.map((glyph) => glyph[y]).join(".".repeat(gap)));
+      }
+
+      function pad(rows, n) {
+        const width = gridWidth(rows);
+        const empty = ".".repeat(width + 2 * n);
+        const side = ".".repeat(n);
+        return [...Array(n).fill(empty), ...rows.map((row) => side + row.padEnd(width, ".") + side), ...Array(n).fill(empty)];
+      }
+
+      function filled(rows, x, y) {
+        return (rows[y]?.[x] ?? ".") !== ".";
+      }
+
+      function mapGrid(rows, pick) {
+        return rows.map((row, y) => [...row].map((key, x) => pick(key, x, y)).join(""));
+      }
+
+      // The empty cells that touch a filled one.
+      function ring(rows, key) {
+        return mapGrid(rows, (each, x, y) => {
+          if (each !== ".") return ".";
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if ((dx || dy) && filled(rows, x + dx, y + dy)) return key;
+            }
+          }
+          return ".";
+        });
+      }
+
+      // A top to bottom gradient: the rows are split evenly over the keys.
+      function bands(rows, keys) {
+        return mapGrid(rows, (each, x, y) => (each === "." ? "." : keys[Math.floor((y * keys.length) / rows.length)]));
+      }
+
+      function layer(rows, palette, x, y) {
+        return { rows, palette, x, y };
+      }
+
+      // The desk, then TIDY in bold over a small OFFICE of the same width. TIDY has a dark wood copy one pixel down and right
+      // behind it, and an ink outline around both. The name sits in the middle of the desk's height.
+      function logoLayers() {
+        const letters = word("TIDY", LOGO_BOLD, 2);
+        const tidy = pad(letters, 1);
+        const room = pad(letters, 2);
+        const depth = mapGrid(room, (each, x, y) => (filled(room, x, y) || filled(room, x - 1, y - 1) ? "z" : "."));
+        const office = word("OFFICE", LOGO_CAPS, 2);
+        const deskY = 16 - LOGO_TOP;
+        const officeY = tidy.length + 3;
+        const x = gridWidth(LOGO_DESK) + 3;
+        const y = (deskY + LOGO_DESK.length - officeY - office.length) >> 1;
+        return [
+          layer(LOGO_DESK, LOGO_DESK_COLORS, 0, deskY),
+          layer(ring(depth, "k"), LOGO_OUTLINE, x - 1, y - 1),
+          layer(depth, LOGO_DEPTH, x - 1, y - 1),
+          layer(bands(tidy, ["l", "m", "m", "d"]), LOGO_FACE, x, y),
+          layer(office, LOGO_OFFICE, x + 1, y + officeY),
+        ];
+      }
+
+      // One pixel of the logo is one fine pixel of the office.
+      function sizeLogo() {
+        logo.width = Math.max(...LOGO_LAYERS.map(({ rows, x }) => x + gridWidth(rows)));
+        logo.height = Math.max(...LOGO_LAYERS.map(({ rows, y }) => y + rows.length));
+        logo.style.width = `${(logo.width * SCALE) / FINE}px`;
+        logo.style.height = `${(logo.height * SCALE) / FINE}px`;
+      }
+
+      // The monitor and the cup stand in a desk's own places above the table.
+      function drawLogo() {
+        const ctx = logo.getContext("2d");
+        ctx.clearRect(0, 0, logo.width, logo.height);
+        for (const { rows, palette, x, y } of LOGO_LAYERS) sprite(ctx, rows, x, y, palette);
+        ctx.save();
+        ctx.translate(0, -LOGO_TOP);
+        monitor(ctx, 2, 14, "working", "code", 0);
+        ctx.translate(15, 0);
+        sprite(ctx, LOGO_CUP, 0, LEFT - LOGO_CUP.length, ITEM_COLORS);
+        steam(ctx, ...ITEMS.coffee.steam);
+        ctx.restore();
+      }
+
       function render() {
         pending = 0;
         views = [];
@@ -1582,8 +1792,6 @@
           if (agent.state === "done" && agent.id !== "main") done++;
         }
         heading.textContent = office.title ? `${office.title} office` : "Agent office";
-        folder.textContent = folderName(sessionCwd) ?? "";
-        folder.title = sessionCwd ?? "";
         summary.textContent = `${working} working · ${done} done`;
         drawAll();
       }
@@ -1594,6 +1802,7 @@
 
       function animate() {
         frame++;
+        drawLogo();
         drawAll();
       }
 
@@ -1724,12 +1933,6 @@
         sessionsView.replaceChildren(...(list.length ? list.map(sessionView) : [element("p", "", "No sessions in the last 24 hours.")]));
       }
 
-      async function loadFolder() {
-        const list = await fetchJson("/sessions.json");
-        sessionCwd = (Array.isArray(list) && list.find((item) => item.id === session)?.cwd) || null;
-        schedule();
-      }
-
       function noteView(block) {
         const view = element("details", "note");
         view.append(element("summary", "", capitalize(block.kind)), element("pre", "", block.text));
@@ -1794,6 +1997,9 @@
       }
 
       async function start() {
+        sizeLogo();
+        drawLogo();
+        heading.hidden = !SESSION.test(session);
         try {
           offices = await (await fetch("/offices.json")).json();
         } catch {
@@ -1821,7 +2027,6 @@
         reset();
         render();
         setInterval(animate, FRAME_MS);
-        loadFolder();
         loadStatus();
         setInterval(loadStatus, POLL_MS);
         connect();
