@@ -2,7 +2,7 @@
 
 A software development team for Claude Code and opencode: one manager you talk to, and specialists who do the work.
 
-You stay in charge. The team works in small steps, stops at every gate, reviews its own work blind, and never touches git.
+You stay in charge. The team works in small steps, stops at every gate unless the loop is on at a Review done gate, reviews its own work blind, and never touches git.
 
 ## Install
 
@@ -37,17 +37,18 @@ Start the manager and talk to it:
 | "plan a login page"                            | Sends the `planner`, shows the plan, waits for go or changes                                                       |
 | "go", or "next"                                | Sends the `developer` for the plan or the named steps. Passes on any question                                      |
 | "review", "review full", "review only the API" | Sends the `reviewer` and `security` at the same time, plus the `tester` if asked. Runs the debate. Shows the table |
-| "fix 1 and 3"                                  | Resumes or starts the `developer` with the numbers, then runs the `tester`                                         |
+| "fix 1 and 3"                                  | Resumes or starts the `developer` with the numbers, then reviews the whole change again with the checks on         |
+| "until clean"                                  | Turns on the loop that fixes what the manager recommends without asking. See Gates                                 |
 | "test"                                         | Sends the `tester`                                                                                                 |
 | "debug: login fails on Safari"                 | Sends the `tester` to find the cause                                                                               |
 | "debug check 2"                                | Sends the `tester` to find the cause of a failing check                                                            |
 | A pasted outside review                        | Resumes or starts the `developer` to answer each point                                                             |
 
-| Work           | Flow                                           |
-| -------------- | ---------------------------------------------- |
-| Feature        | plan → develop → develop → review → fix → test |
-| Bug            | debug → fix → test                             |
-| Outside review | reply → fix → test                             |
+| Work           | Flow                                             |
+| -------------- | ------------------------------------------------ |
+| Feature        | plan → develop → develop → review → fix → review |
+| Bug            | debug → fix → review                             |
+| Outside review | reply → fix → review                             |
 
 Review words:
 
@@ -59,21 +60,33 @@ Review words:
 | "e2e"           | Adds the end-to-end tests       |
 | Any other words | The focus                       |
 
-After a build, the manager reviews staged and unstaged changes with the checks on.
+After a build, the manager reviews staged and unstaged changes with the checks on. After every fix, it reviews the whole change again with the checks on: with the focus of the last review of the same work and its scope plus unstaged changes, or staged and unstaged changes when there was none. A finding that was skipped, by you or by the loop, stays out while the code under it is the same.
 
 ### Gates
 
-The manager stops at every gate and asks you in a dialog. You answer with the arrow keys and Enter, and type only under "Other", or when the manager asks for plan changes in plain text. In opencode, "Other" is called "Type your own answer". Each question explains itself and shows the manager's advice: the "(Recommended)" option first, and with 3 or more options the "(Next best)" option second. Findings, causes and points come one question each, up to 4 at a time.
+The manager stops at every gate, unless the loop is on at a Review done gate, see below, and asks you in a dialog. You answer with the arrow keys and Enter, and type only under "Other", or when the manager asks for plan changes in plain text. In opencode, "Other" is called "Type your own answer". Each question explains itself and shows the manager's advice: the "(Recommended)" option first, and with 3 or more options the "(Next best)" option second. Findings, causes and points come one question each, up to 4 at a time.
 
-| Gate                  | You get                                                                   | You answer                                                                                     |
-| --------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Plan ready            | Goal, steps, questions                                                    | Go or Change the plan, and the planner's questions                                             |
-| Developer blocked     | Its question                                                              | One of its options                                                                             |
-| Review done           | Verdict, real thoughts, checks, findings with results and recommendations | Fix or Skip for each finding, and Debug a check or Done when a check failed and none is to fix |
-| Fixes done            | What changed, the tester's checks                                         | Re-review, Done, or Debug a check when a check failed                                          |
-| Outside review pasted | The developer's verdict on each point                                     | Fix or Skip for each point                                                                     |
-| Bug diagnosed         | The numbered causes with suggested fixes                                  | Fix or Skip for each cause                                                                     |
-| Check failed          | The tester's table, with the failing output                               | Debug a check, or Done                                                                         |
+| Gate                  | You get                                                                                                | You answer                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Plan ready            | Goal, steps, questions                                                                                 | Go, Go and fix until clean, or Change the plan, and the planner's questions                    |
+| Developer blocked     | Its question                                                                                           | One of its options                                                                             |
+| Review done           | Verdict, real thoughts, checks, findings with results and recommendations, a commit message when clean | Fix or Skip for each finding, and Debug a check or Done when a check failed and none is to fix |
+| Outside review pasted | The developer's verdict on each point                                                                  | Fix or Skip for each point                                                                     |
+| Bug diagnosed         | The numbered causes with suggested fixes                                                               | Fix or Skip for each cause                                                                     |
+| Check failed          | The tester's table, with the failing output                                                            | Debug a check, or Done                                                                         |
+
+Go and fix until clean at Plan ready, or "until clean" at any time, turns on a loop. In each round the manager sends the findings it recommends to `fix` straight to the `developer`, and shows the ones it recommends to `skip` without asking. Said with a Review done gate open, the answers already given stand, and the loop takes the rest. Said at Plan ready, it is Go and fix until clean. Said at any other time, it turns the loop on for the next review. The loop turns off, and the manager asks the gate as usual, with the findings the loop skipped, when:
+
+1. The review is clean.
+2. A finding is `disputed`, or its recommendation is `your call`.
+3. An `agreed` finding has recommendation `skip`.
+4. A check failed.
+5. The developer did not fix a point.
+6. 5 fix rounds have run since the loop turned on.
+
+A new plan turns the loop off too.
+
+An agent's question pauses the loop, and so does the question of which fix to take when a finding has more than one. Each is asked as usual, and after the answer the loop goes on.
 
 ### Active skills
 
@@ -101,21 +114,21 @@ The full debate is the manager's job. By hand it is one round at a time.
 
 ### The team
 
-| Agent       | Job                                                                                  | Edits code |
-| ----------- | ------------------------------------------------------------------------------------ | ---------- |
-| `manager`   | The one you talk to. Runs the others, stops at every gate                            | No         |
-| `planner`   | Reads the code, judges the approach, splits a feature into small steps               | No         |
-| `developer` | Builds steps with their tests, answers reviews, fixes picked points                  | Yes        |
-| `reviewer`  | The general review: correctness, design, quality. Blind to the developer's reasoning | No         |
-| `security`  | Reviews the same change for security only. Blind too                                 | No         |
-| `tester`    | Runs the checks, tries the app when asked, finds the cause of bugs                   | No         |
+| Agent       | Job                                                                                                   | Edits code |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| `manager`   | The one you talk to. Runs the others, stops at every gate unless the loop is on at a Review done gate | No         |
+| `planner`   | Reads the code, judges the approach, splits a feature into small steps                                | No         |
+| `developer` | Builds steps with their tests, answers reviews, fixes picked points                                   | Yes        |
+| `reviewer`  | The general review: correctness, design, quality. Blind to the developer's reasoning                  | No         |
+| `security`  | Reviews the same change for security only. Blind too                                                  | No         |
+| `tester`    | Runs the checks, tries the app when asked, finds the cause of bugs                                    | No         |
 
 | Tool        | Model                                              |
 | ----------- | -------------------------------------------------- |
 | Claude Code | All six run on the model and effort of the session |
 | opencode    | All six run on the model of the session            |
 
-This costs tokens: a review runs the reviewer, security and the developer over up to three rounds, plus the tester when the checks are on. In Claude Code, to run the five agents the manager starts on another model than the session's, set both `CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. That needs Claude Code v2.1.257 or later.
+This costs tokens: a review runs the reviewer, security and the developer over up to three rounds, plus the tester when the checks are on. Every fix runs a full review with the checks on. In Claude Code, to run the five agents the manager starts on another model than the session's, set both `CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. That needs Claude Code v2.1.257 or later.
 
 `office.json` gives the team its desks in the `tidy-office` plugin. It does nothing without that plugin, and the office does not read it in opencode.
 
@@ -174,11 +187,12 @@ A `dropped` row is always `skip`. A row with `high` impact that was not dropped 
 
 The team never stages, commits or stashes. This is a feature.
 
-| Rule                                                                    | Detail                                              |
-| ----------------------------------------------------------------------- | --------------------------------------------------- |
-| The team's promise                                                      | A change ready for you to commit                    |
-| The developer ends each report with a lowercase one-line commit message | You commit                                          |
-| It is in the agents' own rules                                          | It holds with or without `tidy-git-guard` installed |
+| Rule                                                                              | Detail                                              |
+| --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| The team's promise                                                                | A change ready for you to commit                    |
+| The developer ends each report with a lowercase one-line commit message           | You commit                                          |
+| The manager suggests a commit message for the whole change when a review is clean | You commit                                          |
+| It is in the agents' own rules                                                    | It holds with or without `tidy-git-guard` installed |
 
 Why: a commit is your approval. Staged means "seen", unstaged means "new work", and an agent that stages breaks that meaning. Git is the undo.
 

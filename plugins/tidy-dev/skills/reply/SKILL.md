@@ -15,7 +15,7 @@ The review: $ARGUMENTS
 
 1. When the line above is empty, the points are in the request that named this skill.
 2. What you get sets the round. One call is one round. See Rounds.
-3. A review pasted from outside may have no numbers. Number its points in the order they come, and keep these numbers.
+3. A review pasted from outside is numbered in the order its points come, from the number the request gives, or from 1. These are the review numbers.
 4. With no points, stop and say so.
 
 ## Limits

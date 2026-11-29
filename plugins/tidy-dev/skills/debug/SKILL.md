@@ -15,7 +15,8 @@ The bug: $ARGUMENTS
 2. A bug is what happens, and what should happen. A failing check is a bug too: its row and its output from a `tidy-dev:test` report are the input.
 3. A cause that the input names is a guess. It is checked like any other.
 4. The user's answer to a question you returned is input too. Go on with the search from where it stopped.
-5. With no bug, stop and say so.
+5. The causes are numbered from the number the request gives, or from 1.
+6. With no bug, stop and say so.
 
 ## Limits
 
