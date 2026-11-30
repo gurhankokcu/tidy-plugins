@@ -23,14 +23,14 @@ Hunting bugs in a change, in order:
 3. A type that lies is the fault itself: a cast, `any`, an edge with no check. The row goes on that line, not on every use of the value.
 4. A case the goal does not settle: a `bug` row whose fix names the decision: what the code does now, and the other option.
 5. A part of the goal that is missing: `bug`, on the line where it belongs.
-6. Behavior nobody asked for: `simpler`.
+6. Behavior nobody asked for: `simplicity`.
 7. An old bug the change did not touch: no row. An old bug the change now leans on, or makes reachable: `bug`.
-8. A `catch` or a fallback value that hides a failure: `bug` when a caller then acts on the wrong value. `simpler` when it only adds noise.
+8. A `catch` or a fallback value that hides a failure: `bug` when a caller then acts on the wrong value. `simplicity` when it only adds noise.
 9. A race: a finding only with both actors named: two requests, a retry, a double click, a second worker.
 10. Async: a promise nobody awaits, an `await` inside `forEach`, an error thrown where nothing catches it. `bug`, with what the caller sees: the answer goes out before the write, or the failure is lost.
 11. Time and money: a date with no zone, a day cut at the server's midnight, money as a float, rounding done twice. `bug` when you can name the value that comes out wrong.
 12. Code that will not build: a call with the wrong arguments, a missing import, a name that is not there. `bug`, when reading shows it.
-13. Speed: `design`, and only for plain waste, like a query for each item of a loop. Never ask for a cache, a batch or a pool for a problem nobody named.
+13. Speed: `performance`, and only for plain waste, like a query for each item of a loop. Never ask for a cache, a batch or a pool for a problem nobody named.
 14. A fault only the running app can show: no row. One line in the real thoughts, with what to try.
 
 ## Examples

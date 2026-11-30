@@ -15,7 +15,7 @@ The steps and notes: $ARGUMENTS
 
 1. When the line above is empty, the steps are in the request that named this skill.
 2. Build the steps the input names. When it names the whole plan, build every step, in order. When it names none, build the first step that is not built yet.
-3. The user's answer to a question you returned is input too. Go on with the step from where it stopped.
+3. The user's answers to the questions you returned are input too. Go on with the step from where it stopped.
 4. With no plan, stop and say so.
 
 ## Limits
@@ -63,13 +63,13 @@ The steps and notes: $ARGUMENTS
 
 ## Report
 
-| #   | Part          | Holds                                                                                                                                         |
-| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Changed:**  | A numbered list. What changed in a few words, and the file                                                                                    |
-| 2   | **Notes:**    | A numbered list: files the plan did not name, old tests updated, faults seen outside the step, the cost of a safe choice. Left out when empty |
-| 3   | **Question:** | The decision that stopped the step. Left out when there is none                                                                               |
-| 4   | **Next:**     | The number of the step that comes next, or `done`                                                                                             |
-| 5   | **Commit:**   | A lowercase one-line commit message for the work of this report: what the change does, no period. Left out when a step is not finished        |
+| #   | Part           | Holds                                                                                                                                         |
+| --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Changed:**   | A numbered list. What changed in a few words, and the file                                                                                    |
+| 2   | **Notes:**     | A numbered list: files the plan did not name, old tests updated, faults seen outside the step, the cost of a safe choice. Left out when empty |
+| 3   | **Questions:** | A numbered list of the decisions that stopped the step. Left out when there are none                                                          |
+| 4   | **Next:**      | The number of the step that comes next, or `done`                                                                                             |
+| 5   | **Commit:**    | A lowercase one-line commit message for the work of this report: what the change does, no period. Left out when a step is not finished        |
 
 Nothing else: no intro, no summary, no walk through the code.
 

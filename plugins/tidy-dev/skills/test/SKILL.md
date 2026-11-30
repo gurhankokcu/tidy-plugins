@@ -16,7 +16,8 @@ What to run: $ARGUMENTS
 3. The word `e2e` adds the end-to-end tests.
 4. The word `app` adds the app: start it, try the change, stop it. A request to start the app, to try a change or to try a finding means the same. See App.
 5. Any other words are the focus: the part of the project whose checks run, and with `app`, what to try.
-6. A second run is a new run. Run every check again, the ones that passed too.
+6. The user's answers to the questions you returned are input too. Go on with the run from where it stopped.
+7. A second run is a new run. Run every check again, the ones that passed too.
 
 ## Limits
 
@@ -60,7 +61,7 @@ A check is a command the project already has. Look for it in this order:
 6. A kind the project has no check for gets no row. The notes say it: "No type check found." Never run a tool the project does not have.
 7. A check runs on the whole project, never only on the changed files. With a focus, it runs on the whole of that part.
 8. In a project with several packages, the root command that covers all of them is the check.
-9. End-to-end tests are the ones that drive the whole app: a browser, a simulator, a real server, containers. They run only with `e2e`. A command that runs them with the other tests and cannot be split is `not run` without `e2e`.
+9. End-to-end tests are the ones that drive the whole app: a browser, a simulator, a real server, containers. They run only with `e2e`. A command that runs them with the other tests and cannot be split is `not run` without `e2e`. Without `e2e`, the notes say when the project has them: "End-to-end tests not run."
 10. A hook is not a check: `pre-commit`, `husky`, `lint-staged`. It fixes and it stages.
 11. A stack with no reference file is checked from rows 1 to 3 of the table.
 
@@ -121,12 +122,12 @@ A check is a command the project already has. Look for it in this order:
 
 ## Report
 
-| #   | Part          | Holds                                                                                                                                                                                                                                                           |
-| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Checks:**   | A numbered table with the columns `#`, `Check`, `Command` and `Result`. In the order they ran, the tries on the app last. One line when the project has no checks                                                                                               |
-| 2   | **Output:**   | For each `fail`, its number and its output in a code block. For each `not run`, its number and the reason in one line. Left out when every row is `pass`                                                                                                        |
-| 3   | **Notes:**    | A numbered list: a kind with no check, a file that a check changed, data or a process left behind. Left out when empty                                                                                                                                          |
-| 4   | **Question:** | The decision that stopped the run, its 2 to 4 options, and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead. Left out when there is none |
+| #   | Part           | Holds                                                                                                                                                                                                                                                                                         |
+| --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Checks:**    | A numbered table with the columns `#`, `Check`, `Command` and `Result`. In the order they ran, the tries on the app last. One line when the project has no checks                                                                                                                             |
+| 2   | **Output:**    | For each `fail`, its number and its output in a code block. For each `not run`, its number and the reason in one line. Left out when every row is `pass`                                                                                                                                      |
+| 3   | **Notes:**     | A numbered list: a kind with no check, end-to-end tests the project has that did not run because the input had no `e2e`, a file that a check changed, data or a process left behind. Left out when empty                                                                                      |
+| 4   | **Questions:** | A numbered list of the decisions that stopped the run, each with its 2 to 4 options and the one you would pick. When the real answer is text to type, like a name, the options are the ways forward that need no typing, and the user may type the text instead. Left out when there are none |
 
 Nothing else: no intro, no summary, no cause, no advice, no commit message.
 

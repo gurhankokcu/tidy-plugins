@@ -1,6 +1,6 @@
 # Simplicity
 
-Depth for the `simpler` pass of the `review` skill. The standard is in `design.md` of the `clean-code` skill.
+Depth for the `simplicity` pass of the `review` skill. The standard is in `design.md` of the `clean-code` skill.
 
 ## Method
 
@@ -12,11 +12,11 @@ Hunting what a change has too much of, in order:
 4. For each `catch`, fallback and default, say what it hides.
 5. For each piece of new code, search for the thing that already does it: in the codebase, the framework, the platform.
 6. Set the size of the diff against the size of the goal. When a small goal has a large diff, find where the rest went.
-7. Say the simpler version in one line: what goes, and what stays. That line is the suggested fix. If you cannot say it, there is no finding.
+7. Say the simpler version in one line: what goes, and what stays. That line is the fix. If you cannot say it, there is no finding.
 
 ## Where the line is
 
-1. `simpler` holds only when the behavior stays the same, for every case the goal has. A shorter version that drops a case is a bug you would be adding.
+1. `simplicity` holds only when the behavior stays the same, for every case the goal has. A shorter version that drops a case is a bug you would be adding.
 2. Shorter is not simpler. Simpler is fewer parts to keep in your head. Never ask for a dense one-liner, a clever chain or a nested ternary.
 3. Never ask for a shared helper to make look-alike code one. The same four lines in three places are fine. Ask only when a fix to one must always reach the others.
 4. A thing with no user: a parameter nobody passes, an export nobody imports, an option always given the same value, a file nothing loads. A row. The fix deletes it.
@@ -40,13 +40,13 @@ export function toCsv(orders, { delimiter = ",", headers = true, quote = '"' } =
 Wrong:
 
 ```text
-| 3 | simpler | export.js:5 | This function is quite complex and could be simplified | Consider refactoring |
+| 3 | simplicity | export.js:5 | This function is quite complex and could be simplified | Consider refactoring |
 ```
 
 Right:
 
 ```text
-| 3 | simpler | export.js:5 | `delimiter`, `headers` and `quote` are never passed: the one caller is `routes/export.js:14` | Take the options out and write the three values in place |
+| 3 | simplicity | export.js:5 | `delimiter`, `headers` and `quote` are never passed: the one caller is `routes/export.js:14` | Take the options out and write the three values in place |
 ```
 
 A guard for a case that cannot happen. `router.js:9` puts `requireLogin` in front of every route of this file.
@@ -58,7 +58,7 @@ if (!req.user) return res.status(401).end();
 Right:
 
 ```text
-| 5 | simpler | routes/notes.js:22 | `req.user` is always set here: `requireLogin` at `router.js:9` refuses the request first | Take the check out |
+| 5 | simplicity | routes/notes.js:22 | `req.user` is always set here: `requireLogin` at `router.js:9` refuses the request first | Take the check out |
 ```
 
 Shorter is not simpler. The change has a plain loop that builds a map.
@@ -66,7 +66,7 @@ Shorter is not simpler. The change has a plain loop that builds a map.
 Wrong:
 
 ```text
-| 6 | simpler | totals.js:8 | The loop can be one line | Use `reduce` with a spread |
+| 6 | simplicity | totals.js:8 | The loop can be one line | Use `reduce` with a spread |
 ```
 
 Right: no row.

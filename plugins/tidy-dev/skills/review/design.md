@@ -16,7 +16,7 @@ Judging the approach of a change, in order:
 
 ## Where the line is
 
-1. `design` or `simpler`: another way to build it is `design`. The same way with less is `simpler`.
+1. `design` or `simplicity`: another way to build it is `design`. The same way with less is `simplicity`.
 2. `design` or `symmetry`: a member of a family that does not match its siblings is `symmetry`. A part built a second time, next to one the codebase already has, is `design`.
 3. A `design` row or `rethink`: `rethink` when the other approach replaces most of the diff. A row that moves or reshapes one piece is `ship after fixes`.
 4. "I would have written it another way", with no cost to name: not a finding.
@@ -24,12 +24,12 @@ Judging the approach of a change, in order:
 6. A pattern by its name is never a reason: "use a repository", "this should be a service". Say what breaks, or what is saved.
 7. The plan set the approach: the finding still stands, and its problem says the plan set it. The choice is the user's.
 8. The change left the plan: a `design` row with what the plan says and what the change does. When the change's way is the better one, no row, and one line in the real thoughts.
-9. A new dependency the plan does not name: a row whose fix names the decision and the built-in way. It is the user's. When the platform has the thing, the kind is `simpler`.
+9. A new dependency the plan does not name: a row whose fix names the decision and the built-in way. It is the user's. When the platform has the thing, the kind is `simplicity`.
 10. Knowledge that lives twice: a row. Name both places, and the one that should stay.
 11. The schema: a row for a column whose type, null rule, default or uniqueness does not fit the job. `bug` when rows that are already there break it.
-12. A public surface nobody asked for, like a route, an export, a flag or a config key: `simpler`.
+12. A public surface nobody asked for, like a route, an export, a flag or a config key: `simplicity`.
 13. Building for later: never ask for it. No interface, option, layer or hook "in case".
-14. "It will not scale": only with a size from the goal. Plain waste is the exception: a query for each item of a loop, a whole table loaded to count it.
+14. "It will not scale": only with a size from the goal. Plain waste is the exception, and its kind is `performance`: a query for each item of a loop, a whole table loaded to count it.
 
 ## Examples
 

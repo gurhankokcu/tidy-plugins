@@ -1,6 +1,6 @@
 # Tests
 
-Depth for the tests part of the `rule` pass of the `review` skill. The standard is in `tests.md` of the `clean-code` skill.
+Depth for the `test` pass of the `review` skill. The standard is in `tests.md` of the `clean-code` skill.
 
 ## Method
 
@@ -17,17 +17,17 @@ Judging the tests of a change, in order. You read the tests and do not run them.
 
 ## Where the line is
 
-1. A changed behavior with no test: `rule`, on the line of the behavior. The fix names the cases to test.
+1. A changed behavior with no test: `test`, on the line of the behavior. The fix names the cases to test.
 2. A rename, a move, wiring, config, constants or text with no test: no row. Never ask for one.
 3. More tests where the next one could not fail for a new reason: never ask. Coverage is not a finding.
-4. A test that cannot fail: `rule`. The problem names what it would still pass with.
-5. An expected value copied from the output, or built the way the code builds it: `rule`.
-6. An old test weakened, skipped or deleted, for a behavior the goal did not change: `rule`. When the code under it is wrong, that is a `bug` row of its own.
+4. A test that cannot fail: `test`. The problem names what it would still pass with.
+5. An expected value copied from the output, or built the way the code builds it: `test`.
+6. An old test weakened, skipped or deleted, for a behavior the goal did not change: `test`. When the code under it is wrong, that is a `bug` row of its own.
 7. A test that asserts what the goal says is wrong: `bug`. The code and the test are wrong together.
-8. A test of private parts or of the order of inner calls: `rule`, when a refactor that keeps the behavior would break it.
-9. A test on the real network, the real clock, randomness or a sleep: `rule`. Name the line that will fail now and then.
-10. A snapshot as the only assertion on logic: `rule`.
-11. Cases that differ only in data, written as copies: `rule`. The fix is one table.
+8. A test of private parts or of the order of inner calls: `test`, when a refactor that keeps the behavior would break it.
+9. A test on the real network, the real clock, randomness or a sleep: `test`. Name the line that will fail now and then.
+10. A snapshot as the only assertion on logic: `test`.
+11. Cases that differ only in data, written as copies: `test`. The fix is one table.
 12. A test file in another shape than its neighbors: `symmetry`.
 13. Old code with no tests, on lines the change did not touch: no row.
 14. A project with no test setup: no row per behavior. One line in the real thoughts: the runner is the user's decision.
@@ -49,7 +49,7 @@ Wrong: no finding, because the test is there.
 Right:
 
 ```text
-| 2 | rule | tax.test.js:5 | The expected value is built from `TAX_RATE`, like the code: a wrong rate still passes. Tests standard 4 of `clean-code` | Write the number by hand: `120` for a rate of 20% |
+| 2 | test | tax.test.js:5 | The expected value is built from `TAX_RATE`, like the code: a wrong rate still passes. Tests standard 4 of `clean-code` | Write the number by hand: `120` for a rate of 20% |
 ```
 
 An old test weakened. The goal does not change `SAVE10`.
@@ -62,7 +62,7 @@ An old test weakened. The goal does not change `SAVE10`.
 Right:
 
 ```text
-| 1 | rule | price.test.js:14 | The test of `SAVE10` went from `90` to "less than 100", and the goal does not change that code. Tests standard 8 of `clean-code` | Put `90` back. If it fails, the bug is in `price.js` |
+| 1 | test | price.test.js:14 | The test of `SAVE10` went from `90` to "less than 100", and the goal does not change that code. Tests standard 8 of `clean-code` | Put `90` back. If it fails, the bug is in `price.js` |
 ```
 
 A test asked for where none is needed. The change renames `deleteMember` to `removeMember`.
@@ -70,7 +70,7 @@ A test asked for where none is needed. The change renames `deleteMember` to `rem
 Wrong:
 
 ```text
-| 3 | rule | members.js:9 | No test covers `removeMember` | Add unit tests |
+| 3 | test | members.js:9 | No test covers `removeMember` | Add unit tests |
 ```
 
 Right: no row.

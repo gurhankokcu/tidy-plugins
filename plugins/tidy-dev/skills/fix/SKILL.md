@@ -15,7 +15,7 @@ The numbers: $ARGUMENTS
 
 1. When the line above is empty, the numbers are in the request that named this skill.
 2. The numbers point into the last numbered table: the findings of a review, the verdicts of a reply, or the causes of a debug.
-3. The user's answer to a question you returned is input too. Go on with the point from where it stopped.
+3. The user's answers to the questions you returned are input too. Go on with each point from where it stopped.
 4. A fix the user chose for a point, or a note the user gave for it, is input too. It is the way to fix that point.
 5. With no table or no numbers, stop and say so.
 
@@ -28,7 +28,7 @@ The numbers: $ARGUMENTS
 
 ## Method
 
-1. Find each picked point in the table: its kind, its file:line, its problem, its suggested fix, and what the debate said about it.
+1. Find each picked point in the table: its kind, its file:line, its problem, its fixes, and what the debate said about it.
 2. Read the tree as it is now: `git status`, `git diff`, then each file a point names, whole. Line numbers in the table may be old. Find the point by what it says.
 3. Search for the siblings of each fault. See Scope.
 4. List what each point needs before you write: the change, the files, the test. Look for the user's decisions now, not halfway. See Decisions.
@@ -46,7 +46,7 @@ The numbers: $ARGUMENTS
 3. A fix is the smallest change that closes the point. The code around it stays: no rewrite, no rename, no reorder.
 4. The same fault in the point's siblings is the same point. Fix it in all of them, and name them in the report.
 5. A different fault you see on the way is one line in the report. It is not fixed.
-6. The point's problem is what gets fixed. The suggested fix is the way to do it, unless it breaks a standard or does not fit the code. Then fix it another way, and say how in the report. A fix the user chose is never swapped: when it breaks a standard or does not fit the code, stop and return the question.
+6. The point's problem is what gets fixed. The first of its fixes is the way to do it, unless it breaks a standard or does not fit the code. Then take the next one, or fix it another way, and say how in the report. A fix the user chose is never swapped: when it breaks a standard or does not fit the code, stop and return the question.
 7. A point the code no longer has is not fixed again. The report says it is gone.
 
 ### Tests
@@ -67,12 +67,13 @@ The numbers: $ARGUMENTS
 
 ## Report
 
-| #   | Part          | Holds                                                                                                                                      |
-| --- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **Fixed:**    | A table that keeps the numbers of the input table, with the columns `#` and `Changed`. What changed in a few words, or why it is not fixed |
-| 2   | **Notes:**    | A numbered list: siblings fixed with a point, old tests updated, faults seen on the way, a fix done another way. Left out when empty       |
-| 3   | **Question:** | The decision that stopped a point. Left out when there is none                                                                             |
-| 4   | **Commit:**   | A lowercase one-line commit message for the work of this report: what the change does, no period. Left out when nothing was fixed          |
+| #   | Part           | Holds                                                                                                                                                              |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Changed:**   | A table that keeps the numbers of the input table, with the columns `#` and `Changed`. What changed in a few words, or that the point is gone. One line when empty |
+| 2   | **Notes:**     | A numbered list: siblings fixed with a point, old tests updated, faults seen on the way, a fix done another way. Left out when empty                               |
+| 3   | **Questions:** | A numbered list of the decisions that stopped a point. Left out when there are none                                                                                |
+| 4   | **Not fixed:** | A table with the columns `#` and `Why`: each picked point that could not be fixed, with the reason in one line. Left out when empty                                |
+| 5   | **Commit:**    | A lowercase one-line commit message for the work of this report: what the change does, no period. Left out when nothing was fixed                                  |
 
 Nothing else: no intro, no summary, no walk through the code.
 
