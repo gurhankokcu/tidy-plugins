@@ -130,7 +130,7 @@ An agent takes `title`, `item`, `screen` and `shirt`, a color like `#4f8fe8`. Th
 
 | Key      | Values                                                                                                                                                                             |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `item`   | `phone`, `pinboard`, `coffee`, `clipboard`, `shield`, `safe`, `signal`, `books`, `magnifier`, `chart`, `megaphone`, `palette`, `camera`, `notebook`, `lamp`, `plant`. One per desk |
+| `item`   | `phone`, `pinboard`, `coffee`, `clipboard`, `shield`, `safe`, `signal`, `books`, `magnifier`, `chart`, `megaphone`, `palette`, `camera`, `notebook`, `lamp`, `plant`, `clapperboard`, `globe`, `reel`, `seal`, `bubbles`. One per desk |
 | `screen` | `tests` shows red and green lines while the agent works                                                                                                                            |
 
 A desk with no `item` is empty, and so is one with a value the office does not know.
