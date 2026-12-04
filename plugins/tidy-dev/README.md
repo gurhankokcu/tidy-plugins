@@ -57,7 +57,7 @@ Tell it what you want, like "I want to limit login to 5 tries a minute" or "the 
 
 The manager answers a question itself and starts no flow. A spike to throw away is not the team's work: its work ends in a change ready to commit.
 
-The `reviewer` and `security` review the staged and unstaged changes, with the goal of the flow: the plan and your answers to the `developer`'s questions, the bug and the causes you picked, or the points you picked. In a Review flow the goal is your words, and the scope is the one you name. The `tester` runs lint, type checks and tests, and the end-to-end tests when the plan has the end-to-end step or you ask for them. A verify follows the build and every fix. A finding you skipped stays out of the next verify while the code under it is the same.
+The `reviewer` and `security` review the staged and unstaged changes, with the goal of the flow: the plan and your answers to the `developer`'s questions, the bug and the causes you picked, or the points you picked. In a Review flow the goal is your words, and the scope is the one you name. The `tester` runs lint, type checks and tests. It runs the end-to-end tests, or starts the app, only when you ask. A verify follows the build and every fix. A finding you skipped stays out of the next verify while the code under it is the same.
 
 ### Gates
 
